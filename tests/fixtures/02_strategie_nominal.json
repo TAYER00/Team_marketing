@@ -1,0 +1,9 @@
+{
+  "run_id": "test-02-nominal",
+  "client": "Boutique Darija Style",
+  "brief": "Boutique en ligne de vetements pour femmes, ton chaleureux et direct, marche marocain francophone",
+  "douleurs": ["Difficulté à trouver des vêtements adaptés à sa morphologie", "Sentiment de perdre son temps lors des achats en ligne"],
+  "mots_exacts": ["trouver une tenue qui me va vraiment", "bluffée par la qualité du tissu"],
+  "objections": ["Crainte que la taille ne soit pas correcte lors d'un achat en ligne"],
+  "preuves": ["5 compliments reçus dès la première utilisation", "Précision du guide des tailles"]
+}

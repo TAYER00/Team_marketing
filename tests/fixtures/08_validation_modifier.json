@@ -1,0 +1,9 @@
+{
+  "run_id": "test-08-modifier",
+  "client": "Boutique Darija Style",
+  "texte": "Texte a modifier selon le commentaire humain.",
+  "type_contenu": "post Instagram",
+  "canal": "Instagram",
+  "decision_humaine": "modifier",
+  "commentaire": "Rendre le CTA plus specifique"
+}

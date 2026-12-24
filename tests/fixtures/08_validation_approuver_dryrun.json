@@ -1,0 +1,9 @@
+{
+  "run_id": "test-08-approuve-dryrun",
+  "client": "Boutique Darija Style",
+  "texte": "Texte final approuve pour publication (test DRY_RUN).",
+  "type_contenu": "post Instagram",
+  "canal": "Instagram",
+  "decision_humaine": "approuver",
+  "commentaire": ""
+}

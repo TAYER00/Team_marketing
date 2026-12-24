@@ -1,0 +1,727 @@
+{
+  "name": "Team_Narrateur_04",
+  "nodes": [
+    {
+      "id": "r1",
+      "name": "Declencheur Test",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "team-test-04-narrateur",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "r2",
+      "name": "Declencheur Production",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "r3",
+      "name": "Normaliser Entree",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        90
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  texte_brut: body.texte_brut !== undefined ? body.texte_brut : '',\n  tentative: 1\n} }];"
+      }
+    },
+    {
+      "id": "r4",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "s6kEJMYBuD7k6U5e",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "r5",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"situation\": \"...\", \"douleur\": \"...\", \"declic\": \"...\", \"resultat\": \"...\", \"texte_final\": \"...\" }"
+      }
+    },
+    {
+      "id": "r6",
+      "name": "Agent Narrateur",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        480,
+        90
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\n\\nTexte brut du copywriter:\\n' + $('Normaliser Entree').item.json.texte_brut }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Tu es l'agent Narrateur d'une equipe marketing IA pour des PME et independants francophones.\n\nA partir du texte brut produit par le Copywriter (accroche, corps, CTA), restructure le contenu selon la structure storytelling en 4 temps :\n- situation : le contexte initial, la vie du client avant le probleme\n- douleur : le probleme rendu vivant et concret\n- declic : le moment ou la solution apparait comme evidente\n- resultat : ce que le client obtient apres\n- texte_final : le texte complet, fluide, pret a publier, qui enchaine ces 4 temps naturellement et se termine par un appel a l'action clair\n\nRegles : garde l'accroche d'origine si elle est forte. Ne rallonge pas artificiellement un contenu court. Ne change pas le fond (pas de nouvelle promesse ni chiffre invente). Reponds uniquement selon le schema JSON demande."
+        }
+      }
+    },
+    {
+      "id": "r7",
+      "name": "Verifier JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        90
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['situation'] === 'string' && out['situation'].length > 0) && (typeof out['douleur'] === 'string' && out['douleur'].length > 0) && (typeof out['declic'] === 'string' && out['declic'].length > 0) && (typeof out['resultat'] === 'string' && out['resultat'].length > 0) && (typeof out['texte_final'] === 'string' && out['texte_final'].length > 0);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  situation: out['situation'] || '',\n  douleur: out['douleur'] || '',\n  declic: out['declic'] || '',\n  resultat: out['resultat'] || '',\n  texte_final: out['texte_final'] || '',\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
+      }
+    },
+    {
+      "id": "r8",
+      "name": "JSON valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1140,
+        90
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.json_valide }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "r10",
+      "name": "Tentative restante ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.tentative }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "r11",
+      "name": "Incrementer Tentative",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "run_id",
+              "value": "={{ $('Normaliser Entree').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "client",
+              "value": "={{ $('Normaliser Entree').item.json.client }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "type_contenu",
+              "value": "={{ $('Normaliser Entree').item.json.type_contenu }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "canal",
+              "value": "={{ $('Normaliser Entree').item.json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "texte_brut",
+              "value": "={{ $('Normaliser Entree').item.json.texte_brut }}",
+              "type": "string"
+            },
+            {
+              "id": "t_run",
+              "name": "run_id",
+              "value": "={{ $json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "t4",
+              "name": "tentative",
+              "value": "={{ $json.tentative + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "p1",
+      "name": "Preparer Ligne Resultat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v2_narrateur',\n  type_contenu: n.type_contenu,\n  texte: v.texte_final,\n  statut: 'narre',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r9",
+      "name": "Logger Resultat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "p2",
+      "name": "Preparer Ligne Run OK",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: v.run_id,\n  workflow: 'Team_Narrateur_04',\n  etape: 'narration',\n  input_resume: (n.texte_brut || '').toString().slice(0,200),\n  output_resume: (v.texte_final || '').toString().slice(0,200),\n  score: '',\n  decision: 'valide',\n  duree_ms: '',\n  statut: 'ok',\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r13",
+      "name": "Logger Run OK",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2020,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Runs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "p3",
+      "name": "Preparer Ligne Erreur",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $json;\nreturn [{ json: {\n  run_id: j.run_id,\n  workflow: 'Team_Narrateur_04',\n  noeud: 'Agent Narrateur',\n  erreur: 'JSON invalide apres 2 tentatives - escalade technique',\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r12",
+      "name": "Logger Erreur",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        240
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Erreurs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "r15",
+      "name": "Sortie Finale OK",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "run_id",
+              "value": "={{ $('Verifier JSON').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "s_situation",
+              "name": "situation",
+              "value": "={{ $('Verifier JSON').item.json.situation }}",
+              "type": "string"
+            },
+            {
+              "id": "s_douleur",
+              "name": "douleur",
+              "value": "={{ $('Verifier JSON').item.json.douleur }}",
+              "type": "string"
+            },
+            {
+              "id": "s_declic",
+              "name": "declic",
+              "value": "={{ $('Verifier JSON').item.json.declic }}",
+              "type": "string"
+            },
+            {
+              "id": "s_resultat",
+              "name": "resultat",
+              "value": "={{ $('Verifier JSON').item.json.resultat }}",
+              "type": "string"
+            },
+            {
+              "id": "s_texte_final",
+              "name": "texte_final",
+              "value": "={{ $('Verifier JSON').item.json.texte_final }}",
+              "type": "string"
+            },
+            {
+              "id": "s_jv",
+              "name": "json_valide",
+              "value": "={{ true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "s_dec",
+              "name": "decision",
+              "value": "valide",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "r16",
+      "name": "Sortie Finale Escalade",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2020,
+        240
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "run_id",
+              "value": "={{ $json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e_situation",
+              "name": "situation",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_douleur",
+              "name": "douleur",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_declic",
+              "name": "declic",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_resultat",
+              "name": "resultat",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_texte_final",
+              "name": "texte_final",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_jv",
+              "name": "json_valide",
+              "value": "={{ false }}",
+              "type": "boolean"
+            },
+            {
+              "id": "e_dec",
+              "name": "decision",
+              "value": "escalade_technique",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Declencheur Test": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Declencheur Production": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser Entree": {
+      "main": [
+        [
+          {
+            "node": "Agent Narrateur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent Narrateur",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agent Narrateur",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Narrateur": {
+      "main": [
+        [
+          {
+            "node": "Verifier JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifier JSON": {
+      "main": [
+        [
+          {
+            "node": "JSON valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON valide ?": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Resultat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tentative restante ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tentative restante ?": {
+      "main": [
+        [
+          {
+            "node": "Incrementer Tentative",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparer Ligne Erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incrementer Tentative": {
+      "main": [
+        [
+          {
+            "node": "Agent Narrateur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Resultat": {
+      "main": [
+        [
+          {
+            "node": "Logger Resultat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Resultat": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Run OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Run OK": {
+      "main": [
+        [
+          {
+            "node": "Logger Run OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Run OK": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Erreur": {
+      "main": [
+        [
+          {
+            "node": "Logger Erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Erreur": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale Escalade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "AifgwE4TyxF1TIxs"
+  }
+}

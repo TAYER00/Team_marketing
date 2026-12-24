@@ -1,0 +1,303 @@
+{
+  "name": "Team_Analyste_09",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Declencheur Test",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "team-test-09-analyste",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Declencheur Planifie",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Lire Contenus",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        90
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Lire Strategie",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        260
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Strategie"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n5",
+      "name": "Agreger Angles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        170
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const contenus = $('Lire Contenus').all().map(i => i.json).filter(c => ['publie','valide','publie_dry_run'].includes(c.statut) && c.score !== '' && c.score !== undefined);\nconst strategies = $('Lire Strategie').all().map(i => i.json);\nconst byRunId = {};\nfor (const s of strategies) { byRunId[s.run_id] = (s.angles || '').split(' | ').map(a => a.trim()).filter(Boolean); }\n\nconst agg = {};\nfor (const c of contenus) {\n  const angles = byRunId[c.run_id] || [];\n  const score = Number(c.score) || 0;\n  for (const angle of angles) {\n    if (!agg[angle]) agg[angle] = { total: 0, count: 0 };\n    agg[angle].total += score;\n    agg[angle].count += 1;\n  }\n}\n\nconst now = new Date().toISOString();\nconst keys = Object.keys(agg);\nif (keys.length === 0) {\n  return [{ json: { _no_data: true } }];\n}\nreturn keys.map(angle => ({ json: {\n  angle,\n  score_moyen: Math.round((agg[angle].total / agg[angle].count) * 10) / 10,\n  nb_utilisations: agg[angle].count,\n  dernier_maj: now\n} }));"
+      }
+    },
+    {
+      "id": "n5b",
+      "name": "Y a-t-il des angles ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        700,
+        170
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json._no_data }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Logger Angles Gagnants",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        920,
+        220
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Angles_Gagnants"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "n7",
+      "name": "Sortie Finale",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1140,
+        170
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "statut",
+              "value": "ok",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Declencheur Test": {
+      "main": [
+        [
+          {
+            "node": "Lire Contenus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Declencheur Planifie": {
+      "main": [
+        [
+          {
+            "node": "Lire Contenus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire Contenus": {
+      "main": [
+        [
+          {
+            "node": "Lire Strategie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire Strategie": {
+      "main": [
+        [
+          {
+            "node": "Agreger Angles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agreger Angles": {
+      "main": [
+        [
+          {
+            "node": "Y a-t-il des angles ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Y a-t-il des angles ?": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Logger Angles Gagnants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Angles Gagnants": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "AifgwE4TyxF1TIxs"
+  }
+}

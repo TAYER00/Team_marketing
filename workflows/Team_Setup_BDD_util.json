@@ -1,0 +1,126 @@
+{
+  "name": "Team_Setup_BDD_util",
+  "nodes": [
+    {
+      "id": "w1",
+      "name": "Webhook Setup",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "team-setup-bdd",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "w1b",
+      "name": "Corps Creation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const sheetNames = ['Runs','Recherche','Strategie','Contenus','Angles_Gagnants','Erreurs'];\nreturn [{ json: { createBody: { properties: { title: 'Team_AI_Database' }, sheets: sheetNames.map(t => ({ properties: { title: t } })) } } }];"
+      }
+    },
+    {
+      "id": "w2",
+      "name": "Creer Spreadsheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [440, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.createBody }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "w2b",
+      "name": "Corps Entetes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const spreadsheetId = $json.spreadsheetId;\nconst headers = {\n  Runs: ['run_id','workflow','etape','input_resume','output_resume','score','decision','duree_ms','statut','timestamp'],\n  Recherche: ['run_id','client','douleurs','mots_exacts','objections','preuves','timestamp'],\n  Strategie: ['run_id','client','positionnement','avatar','angles','ton_de_marque','timestamp'],\n  Contenus: ['run_id','version','type_contenu','texte','statut','score','canal','timestamp'],\n  Angles_Gagnants: ['angle','score_moyen','nb_utilisations','dernier_maj'],\n  Erreurs: ['run_id','workflow','noeud','erreur','timestamp']\n};\nconst data = Object.keys(headers).map(sheet => ({ range: sheet + '!A1', values: [headers[sheet]] }));\nreturn [{ json: { spreadsheetId, updateBody: { valueInputOption: 'RAW', data } } }];"
+      }
+    },
+    {
+      "id": "w3",
+      "name": "Ecrire Entetes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [880, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.spreadsheetId }}/values:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.updateBody }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "w4",
+      "name": "Finaliser",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [1100, 0],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "spreadsheetId",
+              "value": "={{ $('Corps Entetes').item.json.spreadsheetId }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "status",
+              "value": "created",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Setup": { "main": [[{ "node": "Corps Creation", "type": "main", "index": 0 }]] },
+    "Corps Creation": { "main": [[{ "node": "Creer Spreadsheet", "type": "main", "index": 0 }]] },
+    "Creer Spreadsheet": { "main": [[{ "node": "Corps Entetes", "type": "main", "index": 0 }]] },
+    "Corps Entetes": { "main": [[{ "node": "Ecrire Entetes", "type": "main", "index": 0 }]] },
+    "Ecrire Entetes": { "main": [[{ "node": "Finaliser", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

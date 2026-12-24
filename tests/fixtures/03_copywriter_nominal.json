@@ -1,0 +1,10 @@
+{
+  "run_id": "test-03-nominal",
+  "client": "Boutique Darija Style",
+  "type_contenu": "post Instagram",
+  "canal": "Instagram",
+  "positionnement": "La boutique qui garantit la bonne taille et le bon tissu, sans mauvaise surprise a la reception",
+  "avatar": "Femme active de 25-40 ans qui achete en ligne mais a ete decue par des tailles ou tissus imprevisibles",
+  "angles": ["angle preuve sociale (compliments recus)", "angle reassurance taille (guide des tailles precis)"],
+  "ton_de_marque": "Chaleureux, direct, tutoiement, sans jargon"
+}

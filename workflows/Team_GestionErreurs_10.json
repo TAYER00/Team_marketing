@@ -1,0 +1,39 @@
+{
+  "name": "Team_GestionErreurs_10",
+  "nodes": [
+    { "id": "e1", "name": "Error Trigger", "type": "n8n-nodes-base.errorTrigger", "typeVersion": 1, "position": [0,0], "parameters": {} },
+    { "id": "e2", "name": "Extraire Details", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [240,0],
+      "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
+        "jsCode": "const j = $json;\nconst exec = j.execution || {};\nconst wf = j.workflow || {};\nconst err = exec.error || j.error || {};\nreturn [{ json: {\n  run_id: (err.message && err.message.includes('run_id')) ? err.message : (exec.id || 'inconnu'),\n  workflow: wf.name || 'inconnu',\n  noeud: exec.lastNodeExecuted || 'inconnu',\n  erreur: (err.message || JSON.stringify(err) || 'erreur inconnue').toString().slice(0,500),\n  timestamp: new Date().toISOString()\n} }];" } },
+    { "id": "e3", "name": "Lire Chat ID", "type": "n8n-nodes-base.dataTable", "typeVersion": 1.1, "position": [480,0],
+      "parameters": { "resource": "row", "operation": "get",
+        "dataTableId": { "__rl": true, "mode": "id", "value": "lEFhH7UjOl9wNFmF" },
+        "filters": { "conditions": [{ "keyName": "config_key", "condition": "eq", "keyValue": "TEAM_TELEGRAM_CHAT_ID" }] },
+        "options": {} } },
+    { "id": "e3b", "name": "Preparer Ligne Erreur", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [600,0],
+      "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
+        "jsCode": "const d = $('Extraire Details').item.json;\nreturn [{ json: {\n  run_id: d.run_id,\n  workflow: d.workflow,\n  noeud: d.noeud,\n  erreur: d.erreur,\n  timestamp: d.timestamp\n} }];" } },
+    { "id": "e4", "name": "Logger Erreur", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5, "position": [700,0],
+      "parameters": { "resource": "sheet", "operation": "append",
+        "documentId": { "__rl": true, "mode": "id", "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Erreurs" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": [] }, "options": {} },
+      "credentials": { "googleSheetsOAuth2Api": { "id": "9QITsUc5tx6UwVXi", "name": "Google Sheets account" } } },
+    { "id": "e5", "name": "Alerter Telegram", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [920,0],
+      "parameters": {
+        "resource": "message", "operation": "sendMessage",
+        "chatId": "={{ $('Lire Chat ID').item.json.config_value }}",
+        "text": "=Erreur dans un workflow Team_AI\n\nWorkflow: {{ $('Extraire Details').item.json.workflow }}\nNoeud: {{ $('Extraire Details').item.json.noeud }}\nRun ID: {{ $('Extraire Details').item.json.run_id }}\nErreur: {{ $('Extraire Details').item.json.erreur }}",
+        "options": {}
+      },
+      "credentials": { "telegramApi": { "id": "RmC35ad3O35fytCn", "name": "Telegram account" } } }
+  ],
+  "connections": {
+    "Error Trigger": { "main": [[{ "node": "Extraire Details", "type": "main", "index": 0 }]] },
+    "Extraire Details": { "main": [[{ "node": "Lire Chat ID", "type": "main", "index": 0 }]] },
+    "Lire Chat ID": { "main": [[{ "node": "Preparer Ligne Erreur", "type": "main", "index": 0 }]] },
+    "Preparer Ligne Erreur": { "main": [[{ "node": "Logger Erreur", "type": "main", "index": 0 }]] },
+    "Logger Erreur": { "main": [[{ "node": "Alerter Telegram", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

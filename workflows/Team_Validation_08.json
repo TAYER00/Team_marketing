@@ -1,0 +1,753 @@
+{
+  "name": "Team_Validation_08",
+  "nodes": [
+    {
+      "id": "v1",
+      "name": "Declencheur Test",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "team-test-08-validation",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "v2",
+      "name": "Declencheur Production",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "v3",
+      "name": "Normaliser Entree",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        90
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  decision_humaine: body.decision_humaine || 'rejeter',\n  commentaire: body.commentaire || ''\n} }];"
+      }
+    },
+    {
+      "id": "v4",
+      "name": "Lire DryRun",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        90
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "lEFhH7UjOl9wNFmF"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "config_key",
+              "condition": "eq",
+              "keyValue": "TEAM_DRY_RUN"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "v5",
+      "name": "Decision = approuver ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        700,
+        90
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Normaliser Entree').item.json.decision_humaine }}",
+              "rightValue": "approuver",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "v6",
+      "name": "Decision = rejeter ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        920,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Normaliser Entree').item.json.decision_humaine }}",
+              "rightValue": "rejeter",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "v7",
+      "name": "DryRun actif ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.config_value }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "pf1",
+      "name": "Preparer Ligne DryRun",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        -80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_publie_dry_run',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'publie_dry_run',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "rg1",
+      "name": "Logger Contenu DryRun",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        -80
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "sf1",
+      "name": "Sortie DryRun",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        -80
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "run_id",
+              "value": "={{ $('Normaliser Entree').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "decision",
+              "value": "publie_dry_run",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "pub1",
+      "name": "Publier Facebook",
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        100
+      ],
+      "parameters": {
+        "authType": "accessToken",
+        "hostUrl": "graph.facebook.com",
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v21.0",
+        "node": "me",
+        "edge": "feed",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "message",
+                "value": "={{ $('Normaliser Entree').item.json.texte }}"
+              }
+            ]
+          }
+        }
+      },
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "HcqxhdZv0QbsYFbY",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "id": "pf2",
+      "name": "Preparer Ligne Publie",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_publie',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'publie',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "rg2",
+      "name": "Logger Contenu Publie",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        100
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "sf2",
+      "name": "Sortie Publie",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        100
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "run_id",
+              "value": "={{ $('Normaliser Entree').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "decision",
+              "value": "publie",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "pf3",
+      "name": "Preparer Ligne Rejet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_rejete',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'rejete',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "rg3",
+      "name": "Logger Contenu Rejet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        300
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "sf3",
+      "name": "Sortie Rejet",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "run_id",
+              "value": "={{ $('Normaliser Entree').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "decision",
+              "value": "rejete",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "pf4",
+      "name": "Preparer Ligne Modif",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        460
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_modification_demandee',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'modification_demandee',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "rg4",
+      "name": "Logger Contenu Modif",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        460
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "sf4",
+      "name": "Sortie Modif",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        460
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "run_id",
+              "value": "={{ $('Normaliser Entree').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "m2",
+              "name": "decision",
+              "value": "modifier",
+              "type": "string"
+            },
+            {
+              "id": "m3",
+              "name": "commentaire",
+              "value": "={{ $('Normaliser Entree').item.json.commentaire }}",
+              "type": "string"
+            },
+            {
+              "id": "m4",
+              "name": "texte",
+              "value": "={{ $('Normaliser Entree').item.json.texte }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Declencheur Test": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Declencheur Production": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser Entree": {
+      "main": [
+        [
+          {
+            "node": "Lire DryRun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire DryRun": {
+      "main": [
+        [
+          {
+            "node": "Decision = approuver ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision = approuver ?": {
+      "main": [
+        [
+          {
+            "node": "DryRun actif ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decision = rejeter ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DryRun actif ?": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne DryRun",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publier Facebook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision = rejeter ?": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Rejet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparer Ligne Modif",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne DryRun": {
+      "main": [
+        [
+          {
+            "node": "Logger Contenu DryRun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Contenu DryRun": {
+      "main": [
+        [
+          {
+            "node": "Sortie DryRun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publier Facebook": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Publie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Publie": {
+      "main": [
+        [
+          {
+            "node": "Logger Contenu Publie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Contenu Publie": {
+      "main": [
+        [
+          {
+            "node": "Sortie Publie",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Rejet": {
+      "main": [
+        [
+          {
+            "node": "Logger Contenu Rejet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Contenu Rejet": {
+      "main": [
+        [
+          {
+            "node": "Sortie Rejet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Modif": {
+      "main": [
+        [
+          {
+            "node": "Logger Contenu Modif",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Contenu Modif": {
+      "main": [
+        [
+          {
+            "node": "Sortie Modif",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "AifgwE4TyxF1TIxs"
+  }
+}

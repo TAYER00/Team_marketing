@@ -1,0 +1,797 @@
+{
+  "name": "Team_Raffineur_06",
+  "nodes": [
+    {
+      "id": "g1",
+      "name": "Declencheur Test",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "team-test-06-raffineur",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "g2",
+      "name": "Declencheur Production",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "g3",
+      "name": "Normaliser Entree",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        90
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  ton_de_marque: body.ton_de_marque || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  tentative_raffinage: 1\n} }];"
+      }
+    },
+    {
+      "id": "g4",
+      "name": "Appeler Critique",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        90
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "XTdFVw00xo4Pzrwn",
+          "cachedResultName": "Team_Critique_05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.run_id }}",
+            "client": "={{ $json.client }}",
+            "texte": "={{ $json.texte }}",
+            "ton_de_marque": "={{ $json.ton_de_marque }}",
+            "type_contenu": "={{ $json.type_contenu }}",
+            "canal": "={{ $json.canal }}",
+            "tentative_raffinage": "={{ $json.tentative_raffinage }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "g5",
+      "name": "Critique JSON valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        700,
+        90
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.json_valide }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "g6",
+      "name": "Decision = valider ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "valider",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "g7",
+      "name": "Tentative raffinage < 3 ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1140,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.tentative_raffinage }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "g8",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        320
+      ],
+      "parameters": {
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "s6kEJMYBuD7k6U5e",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "g9",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1560,
+        320
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"texte_corrige\": \"...\" }"
+      }
+    },
+    {
+      "id": "g10",
+      "name": "Agent Raffineur",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1360,
+        120
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Texte actuel:\\n' + $json.texte + '\\n\\nScores du critique: ' + JSON.stringify($json.scores) + '\\nJustification du critique: ' + $json.justification + '\\nTon de marque a respecter: ' + $json.ton_de_marque }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Tu es l'agent Raffineur d'une equipe marketing IA pour des PME et independants francophones.\n\nCorrige le texte marketing fourni a partir des retours du Critique (scores + justification), sans changer le fond ni le ton de marque, uniquement pour ameliorer les points faibles identifies.\n\nRegles : corrige precisement ce que la justification identifie comme faible. Garde la meme longueur approximative et le meme type de contenu. N'invente jamais de nouveaux chiffres ou temoignages non fournis. Reponds uniquement selon le schema JSON demande."
+        }
+      }
+    },
+    {
+      "id": "g11",
+      "name": "Preparer Boucle",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "run_id",
+              "value": "={{ $('Appeler Critique').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "client",
+              "value": "={{ $('Appeler Critique').item.json.client }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "texte",
+              "value": "={{ $json.output.texte_corrige }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "ton_de_marque",
+              "value": "={{ $('Appeler Critique').item.json.ton_de_marque }}",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "type_contenu",
+              "value": "={{ $('Appeler Critique').item.json.type_contenu }}",
+              "type": "string"
+            },
+            {
+              "id": "b6",
+              "name": "canal",
+              "value": "={{ $('Appeler Critique').item.json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "b7",
+              "name": "tentative_raffinage",
+              "value": "={{ $('Appeler Critique').item.json.tentative_raffinage + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "p1",
+      "name": "Preparer Ligne Valide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v4_raffine',\n  type_contenu: v.type_contenu,\n  texte: v.texte,\n  statut: 'valide',\n  score: v.score_global,\n  canal: v.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r9",
+      "name": "Logger Contenu Valide",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "r15",
+      "name": "Sortie Finale Valide",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sv1",
+              "name": "run_id",
+              "value": "={{ $('Appeler Critique').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "sv2",
+              "name": "texte_final",
+              "value": "={{ $('Appeler Critique').item.json.texte }}",
+              "type": "string"
+            },
+            {
+              "id": "sv3",
+              "name": "score_global",
+              "value": "={{ $('Appeler Critique').item.json.score_global }}",
+              "type": "number"
+            },
+            {
+              "id": "sv4",
+              "name": "tentatives_utilisees",
+              "value": "={{ $('Appeler Critique').item.json.tentative_raffinage }}",
+              "type": "number"
+            },
+            {
+              "id": "sv5",
+              "name": "decision",
+              "value": "valide",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "p2",
+      "name": "Preparer Ligne Escalade Humaine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v4_raffine_echec',\n  type_contenu: v.type_contenu,\n  texte: v.texte,\n  statut: 'escalade_humaine',\n  score: v.score_global,\n  canal: v.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r16",
+      "name": "Logger Contenu Escalade",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        220
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "r17",
+      "name": "Sortie Finale Escalade Humaine",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        220
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eh1",
+              "name": "run_id",
+              "value": "={{ $json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "eh2",
+              "name": "texte_final",
+              "value": "={{ $json.texte }}",
+              "type": "string"
+            },
+            {
+              "id": "eh3",
+              "name": "score_global",
+              "value": "={{ $json.score }}",
+              "type": "number"
+            },
+            {
+              "id": "eh4",
+              "name": "decision",
+              "value": "escalade_humaine",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "p3",
+      "name": "Preparer Ligne Erreur",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $json;\nreturn [{ json: {\n  run_id: j.run_id || 'inconnu',\n  workflow: 'Team_Raffineur_06',\n  noeud: 'Appeler Critique',\n  erreur: 'Critique a renvoye un JSON invalide (escalade technique en amont)',\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r12",
+      "name": "Logger Erreur",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        920,
+        260
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Erreurs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "r18",
+      "name": "Sortie Finale Escalade Technique",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1140,
+        260
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "et1",
+              "name": "run_id",
+              "value": "={{ $json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "et2",
+              "name": "texte_final",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "et3",
+              "name": "score_global",
+              "value": "=0",
+              "type": "number"
+            },
+            {
+              "id": "et4",
+              "name": "decision",
+              "value": "escalade_technique",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Declencheur Test": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Declencheur Production": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser Entree": {
+      "main": [
+        [
+          {
+            "node": "Appeler Critique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appeler Critique": {
+      "main": [
+        [
+          {
+            "node": "Critique JSON valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critique JSON valide ?": {
+      "main": [
+        [
+          {
+            "node": "Decision = valider ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparer Ligne Erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision = valider ?": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Valide",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tentative raffinage < 3 ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tentative raffinage < 3 ?": {
+      "main": [
+        [
+          {
+            "node": "Agent Raffineur",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparer Ligne Escalade Humaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent Raffineur",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agent Raffineur",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Raffineur": {
+      "main": [
+        [
+          {
+            "node": "Preparer Boucle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Boucle": {
+      "main": [
+        [
+          {
+            "node": "Appeler Critique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Valide": {
+      "main": [
+        [
+          {
+            "node": "Logger Contenu Valide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Contenu Valide": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale Valide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Escalade Humaine": {
+      "main": [
+        [
+          {
+            "node": "Logger Contenu Escalade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Contenu Escalade": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale Escalade Humaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Erreur": {
+      "main": [
+        [
+          {
+            "node": "Logger Erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Erreur": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale Escalade Technique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "AifgwE4TyxF1TIxs"
+  }
+}

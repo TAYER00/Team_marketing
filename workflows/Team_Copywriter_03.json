@@ -1,0 +1,739 @@
+{
+  "name": "Team_Copywriter_03",
+  "nodes": [
+    {
+      "id": "r1",
+      "name": "Declencheur Test",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "team-test-03-copywriter",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "r2",
+      "name": "Declencheur Production",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "r3",
+      "name": "Normaliser Entree",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        90
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  positionnement: body.positionnement !== undefined ? body.positionnement : '',\n  avatar: body.avatar !== undefined ? body.avatar : '',\n  angles: body.angles !== undefined ? body.angles : [],\n  ton_de_marque: body.ton_de_marque !== undefined ? body.ton_de_marque : '',\n  brief: body.brief !== undefined ? body.brief : '',\n  tentative: 1\n} }];"
+      }
+    },
+    {
+      "id": "r4",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "options": {
+          "temperature": 0.6
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "s6kEJMYBuD7k6U5e",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "r5",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"accroche\": \"...\", \"corps\": \"...\", \"cta\": \"...\", \"variantes\": [\"...\", \"...\"] }"
+      }
+    },
+    {
+      "id": "r6",
+      "name": "Agent Copywriter",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        480,
+        90
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\nBrief: ' + $('Normaliser Entree').item.json.brief + '\\n\\nPositionnement: ' + $('Normaliser Entree').item.json.positionnement + '\\nAvatar: ' + $('Normaliser Entree').item.json.avatar + '\\nAngles disponibles: ' + $('Normaliser Entree').item.json.angles.join(', ') + '\\nTon de marque: ' + $('Normaliser Entree').item.json.ton_de_marque }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Tu es l'agent Copywriter d'une equipe marketing IA pour des PME et independants francophones.\n\nA partir de la strategie definie (positionnement, avatar, angles, ton de marque) et du brief (type de contenu demande), redige un premier jet :\n- accroche : la phrase d'ouverture qui capte l'attention\n- corps : le texte principal, coherent avec l'angle choisi et le ton de marque\n- cta : l'appel a l'action final\n- variantes : 2 formulations alternatives de l'accroche\n\nRegles : choisis UN angle parmi ceux fournis, le plus pertinent pour le type de contenu demande, et reste coherent avec cet angle. Respecte strictement le ton de marque fourni. Pas de promesses non verifiables, pas de fausse urgence artificielle. Reponds uniquement selon le schema JSON demande."
+        }
+      }
+    },
+    {
+      "id": "r7",
+      "name": "Verifier JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        90
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['accroche'] === 'string' && out['accroche'].length > 0) && (typeof out['corps'] === 'string' && out['corps'].length > 0) && (typeof out['cta'] === 'string' && out['cta'].length > 0) && Array.isArray(out['variantes']);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  accroche: out['accroche'] || '',\n  corps: out['corps'] || '',\n  cta: out['cta'] || '',\n  variantes: out['variantes'] || [],\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
+      }
+    },
+    {
+      "id": "r8",
+      "name": "JSON valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1140,
+        90
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.json_valide }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "r10",
+      "name": "Tentative restante ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.tentative }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "r11",
+      "name": "Incrementer Tentative",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1580,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "run_id",
+              "value": "={{ $('Normaliser Entree').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "client",
+              "value": "={{ $('Normaliser Entree').item.json.client }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "type_contenu",
+              "value": "={{ $('Normaliser Entree').item.json.type_contenu }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "canal",
+              "value": "={{ $('Normaliser Entree').item.json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "positionnement",
+              "value": "={{ $('Normaliser Entree').item.json.positionnement }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "avatar",
+              "value": "={{ $('Normaliser Entree').item.json.avatar }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "angles",
+              "value": "={{ $('Normaliser Entree').item.json.angles }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "ton_de_marque",
+              "value": "={{ $('Normaliser Entree').item.json.ton_de_marque }}",
+              "type": "string"
+            },
+            {
+              "id": "t1",
+              "name": "brief",
+              "value": "={{ $('Normaliser Entree').item.json.brief }}",
+              "type": "string"
+            },
+            {
+              "id": "t_run",
+              "name": "run_id",
+              "value": "={{ $json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "t4",
+              "name": "tentative",
+              "value": "={{ $json.tentative + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "p1",
+      "name": "Preparer Ligne Resultat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v1_copywriter',\n  type_contenu: n.type_contenu,\n  texte: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  statut: 'brouillon',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r9",
+      "name": "Logger Resultat",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contenus"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "p2",
+      "name": "Preparer Ligne Run OK",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: v.run_id,\n  workflow: 'Team_Copywriter_03',\n  etape: 'copywriting',\n  input_resume: (n.brief || '').toString().slice(0,200),\n  output_resume: (v.accroche || '').toString().slice(0,200),\n  score: '',\n  decision: 'valide',\n  duree_ms: '',\n  statut: 'ok',\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r13",
+      "name": "Logger Run OK",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2020,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Runs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "p3",
+      "name": "Preparer Ligne Erreur",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $json;\nreturn [{ json: {\n  run_id: j.run_id,\n  workflow: 'Team_Copywriter_03',\n  noeud: 'Agent Copywriter',\n  erreur: 'JSON invalide apres 2 tentatives - escalade technique',\n  timestamp: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "r12",
+      "name": "Logger Erreur",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        240
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Erreurs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9QITsUc5tx6UwVXi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "r15",
+      "name": "Sortie Finale OK",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "run_id",
+              "value": "={{ $('Verifier JSON').item.json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "s_accroche",
+              "name": "accroche",
+              "value": "={{ $('Verifier JSON').item.json.accroche }}",
+              "type": "string"
+            },
+            {
+              "id": "s_corps",
+              "name": "corps",
+              "value": "={{ $('Verifier JSON').item.json.corps }}",
+              "type": "string"
+            },
+            {
+              "id": "s_cta",
+              "name": "cta",
+              "value": "={{ $('Verifier JSON').item.json.cta }}",
+              "type": "string"
+            },
+            {
+              "id": "s_variantes",
+              "name": "variantes",
+              "value": "={{ $('Verifier JSON').item.json.variantes }}",
+              "type": "array"
+            },
+            {
+              "id": "s_jv",
+              "name": "json_valide",
+              "value": "={{ true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "s_dec",
+              "name": "decision",
+              "value": "valide",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "r16",
+      "name": "Sortie Finale Escalade",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2020,
+        240
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "run_id",
+              "value": "={{ $json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e_accroche",
+              "name": "accroche",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_corps",
+              "name": "corps",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_cta",
+              "name": "cta",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_variantes",
+              "name": "variantes",
+              "value": "=[]",
+              "type": "array"
+            },
+            {
+              "id": "e_jv",
+              "name": "json_valide",
+              "value": "={{ false }}",
+              "type": "boolean"
+            },
+            {
+              "id": "e_dec",
+              "name": "decision",
+              "value": "escalade_technique",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Declencheur Test": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Declencheur Production": {
+      "main": [
+        [
+          {
+            "node": "Normaliser Entree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser Entree": {
+      "main": [
+        [
+          {
+            "node": "Agent Copywriter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent Copywriter",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agent Copywriter",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Copywriter": {
+      "main": [
+        [
+          {
+            "node": "Verifier JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifier JSON": {
+      "main": [
+        [
+          {
+            "node": "JSON valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON valide ?": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Resultat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tentative restante ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tentative restante ?": {
+      "main": [
+        [
+          {
+            "node": "Incrementer Tentative",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparer Ligne Erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incrementer Tentative": {
+      "main": [
+        [
+          {
+            "node": "Agent Copywriter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Resultat": {
+      "main": [
+        [
+          {
+            "node": "Logger Resultat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Resultat": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Run OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Run OK": {
+      "main": [
+        [
+          {
+            "node": "Logger Run OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Run OK": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparer Ligne Erreur": {
+      "main": [
+        [
+          {
+            "node": "Logger Erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logger Erreur": {
+      "main": [
+        [
+          {
+            "node": "Sortie Finale Escalade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "AifgwE4TyxF1TIxs"
+  }
+}
