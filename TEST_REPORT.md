@@ -1,6 +1,22 @@
 # TEST_REPORT.md — Team_AI
 
-Tests exécutés en conditions réelles (vrais appels Gemini, vraies écritures dans `Team_AI_Database`), via les webhooks `Declencheur Test` de chaque workflow sur l'instance n8n locale. Dernière exécution complète : 2026-12-25 (ajout de la génération d'image).
+Tests exécutés en conditions réelles (vrais appels Gemini, vraies écritures dans `Team_AI_Database`), via les webhooks `Declencheur Test` de chaque workflow sur l'instance n8n locale. Dernière exécution complète : 2026-12-25 (ajout de la génération d'image + mode test sans Cloudinary + tests multi-clients).
+
+## Phase D.4bis — Simulation multi-clients réels (carrousel complet, bout en bout)
+
+Cinq profils de clients distincts simulés via le formulaire réel de `Team_Orchestrateur_00` (cosmétique jeunes femmes, parapharmacie dermocosmétique, e-commerce sneakers femme, nutrition musculation homme, agence services IT/n8n), chacun avec un brief et des avis clients réalistes et différents.
+
+| Client | Résultat | Statut |
+|---|---|---|
+| Cosmétique jeunes femmes | Pipeline complet, approbation réelle, `publie_dry_run` | ✅ PASS |
+| DermaPure Parapharmacie | **Bug trouvé** : message Telegram >4096 caractères → corrigé (résumé par slide) | 🔧 Corrigé puis ✅ PASS |
+| RunHer Sneakers | **Bug trouvé** : une seule photo envoyée au lieu de 3 → corrigé (`Exploser Images` + fusion) | 🔧 Corrigé puis ✅ PASS |
+| IronFuel Nutrition | Testé en mode sans-Cloudinary (3 textes confirmés générés, 0 image — comportement attendu, pas un bug) | ✅ PASS |
+| FlowMind Automation (services IT n8n) | **Bug trouvé** : l'Orchestrateur ignorait le flag `is_test` explicite envoyé dans la requête → corrigé. Testé avec Cloudinary réactivé (nouveau credential utilisateur) : 3 images réelles générées, scores 8.2/8.2/8.4, approuvé par l'utilisateur, `publie_dry_run` | 🔧 Corrigé puis ✅ PASS |
+
+**Fonctionnalité ajoutée pendant cette phase** : mode test optionnel (`is_test`) qui saute l'upload Cloudinary (génération d'image et sauvegarde locale conservées) — déclenché automatiquement via `Declencheur Test`, ou contrôlable explicitement en passant `"is_test": true/false` dans le payload.
+
+**Synthèse** : 3 bugs réels trouvés et corrigés grâce à ces simulations multi-clients (invisibles dans les tests unitaires isolés), aucun n'a nécessité de revenir sur la logique métier des agents eux-mêmes (tous liés à l'orchestration/Telegram).
 
 ## Phase D.1 — Tests unitaires par workflow
 

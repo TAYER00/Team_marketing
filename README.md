@@ -50,6 +50,8 @@ Chaque workflow 01-09 a **deux déclencheurs** : `Declencheur Production` (`Exec
 
 `image_url` est ensuite propagée à travers tout le reste du pipeline (05 → 06 → 07 → 08) jusqu'au journal `Contenus`. Le workflow 07 envoie la photo sur Telegram avant de demander l'approbation, pour que l'humain voie le visuel avant de valider. La copie locale sert de sauvegarde/archive ; toute publication réelle (Instagram/Facebook) continue d'utiliser `image_url` (URL publique requise par leurs API).
 
+**Mode test (pas d'appel Cloudinary)** : `Team_Narrateur_04` détecte automatiquement s'il est appelé en test (`Declencheur Test` direct, ou `is_test` propagé depuis l'Orchestrateur quand lui-même est testé via son `Declencheur Test`) et **saute l'upload Cloudinary** dans ce cas (`image_url` renvoyée vide). La génération d'image Gemini et la sauvegarde locale restent actives. En production réelle (formulaire), Cloudinary est toujours appelé normalement.
+
 **Texte incrusté sur l'image** : contrairement à la version précédente (qui interdisait tout texte sur l'image), le prompt de génération demande désormais d'incruster `texte_image_overlay` (3-8 mots max, fourni par le Narrateur) en caption bold blanche style UGC Instagram/TikTok. ⚠️ Les modèles de génération d'image reproduisent parfois mal du texte (fautes, lettres déformées) — c'est volontairement court pour limiter le risque, et l'approbation humaine (07, qui affiche la photo) reste le filet de sécurité avant publication.
 
 ### Ciblage / visibilité sociale (ajouté à 03 → propagé à 04)

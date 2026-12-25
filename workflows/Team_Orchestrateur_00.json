@@ -22,7 +22,7 @@
       "parameters": { "httpMethod": "POST", "path": "team-test-00-orchestrateur", "responseMode": "lastNode", "options": {} } },
     { "id": "o2", "name": "Initialiser Run", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [240,0],
       "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
-        "jsCode": "function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){ const r = Math.random()*16|0; const v = c==='x'?r:(r&0x3|0x8); return v.toString(16); }); }\nconst f = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: uuid(),\n  client: f['Nom du client'] || '',\n  type_contenu: f['Type de contenu'] || '',\n  canal: f['Canal cible'] || '',\n  brief: f['Brief'] || '',\n  avis_verbatims: f['Avis clients ou verbatims'] || '',\n  timestamp_debut: new Date().toISOString()\n} }];" } },
+        "jsCode": "function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){ const r = Math.random()*16|0; const v = c==='x'?r:(r&0x3|0x8); return v.toString(16); }); }\nconst f = $json.body !== undefined ? $json.body : $json;\nconst is_test = f.is_test !== undefined ? !!f.is_test : ($json.body !== undefined);\nreturn [{ json: {\n  run_id: uuid(),\n  client: f['Nom du client'] || '',\n  type_contenu: f['Type de contenu'] || '',\n  canal: f['Canal cible'] || '',\n  brief: f['Brief'] || '',\n  avis_verbatims: f['Avis clients ou verbatims'] || '',\n  is_test: is_test,\n  timestamp_debut: new Date().toISOString()\n} }];" } },
     { "id": "o3", "name": "Appeler Recherche", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [480,0],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "XqPT51wI3pEdmuT9", "cachedResultName": "Team_RechercheClient_01" },
@@ -54,7 +54,8 @@
         { "id": "ic8", "name": "angles", "value": "={{ $json.angles }}", "type": "array" },
         { "id": "ic9", "name": "ton_de_marque", "value": "={{ $json.ton_de_marque }}", "type": "string" },
         { "id": "ic10", "name": "slide_index", "value": "=0", "type": "number" },
-        { "id": "ic11", "name": "contenus_carrousel", "value": "=[]", "type": "array" }
+        { "id": "ic11", "name": "contenus_carrousel", "value": "=[]", "type": "array" },
+        { "id": "ic12", "name": "is_test", "value": "={{ $('Initialiser Run').item.json.is_test }}", "type": "boolean" }
       ] }, "includeOtherFields": false, "options": {} } },
     { "id": "c1b", "name": "Point Boucle Carrousel", "type": "n8n-nodes-base.noOp", "typeVersion": 1, "position": [1140,0], "parameters": {} },
 
@@ -74,14 +75,15 @@
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
     { "id": "c3", "name": "Construire Texte Brut Slide", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1580,0],
       "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
-        "jsCode": "const v = $json;\nconst state = $('Point Boucle Carrousel').item.json;\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  ton_de_marque: state.ton_de_marque,\n  texte_brut: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  hashtags: v.hashtags || [],\n  mots_cles_seo: v.mots_cles_seo || [],\n  suggestions_diffusion: v.suggestions_diffusion || []\n} }];" } },
+        "jsCode": "const v = $json;\nconst state = $('Point Boucle Carrousel').item.json;\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  ton_de_marque: state.ton_de_marque,\n  texte_brut: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  hashtags: v.hashtags || [],\n  mots_cles_seo: v.mots_cles_seo || [],\n  suggestions_diffusion: v.suggestions_diffusion || [],\n  is_test: state.is_test\n} }];" } },
     { "id": "c4", "name": "Appeler Narrateur Slide", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [1800,0],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "AC7stOS9R6Dz7G8I", "cachedResultName": "Team_Narrateur_04" },
         "workflowInputs": { "mappingMode": "defineBelow", "value": {
           "run_id": "={{ $json.run_id }}", "client": "={{ $json.client }}",
           "type_contenu": "={{ $json.type_contenu }}", "canal": "={{ $json.canal }}",
-          "texte_brut": "={{ $json.texte_brut }}", "hashtags": "={{ $json.hashtags }}"
+          "texte_brut": "={{ $json.texte_brut }}", "hashtags": "={{ $json.hashtags }}",
+          "is_test": "={{ $json.is_test }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
     { "id": "c5", "name": "Preparer Entree Raffineur Slide", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [2020,0],
       "parameters": { "mode": "manual", "assignments": { "assignments": [
@@ -113,7 +115,7 @@
 
     { "id": "c8", "name": "Ajouter Slide Au Carrousel", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [2680,-120],
       "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
-        "jsCode": "const state = $('Point Boucle Carrousel').item.json;\nconst raff = $json;\nconst newSlide = {\n  slide_index: state.slide_index + 1,\n  texte: raff.texte_final,\n  image_url: raff.image_url,\n  score_global: raff.score_global,\n  decision: raff.decision\n};\nconst updatedCarrousel = state.contenus_carrousel.concat([newSlide]);\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  brief: state.brief,\n  positionnement: state.positionnement,\n  avatar: state.avatar,\n  angles: state.angles,\n  ton_de_marque: state.ton_de_marque,\n  slide_index: state.slide_index + 1,\n  contenus_carrousel: updatedCarrousel\n} }];" } },
+        "jsCode": "const state = $('Point Boucle Carrousel').item.json;\nconst raff = $json;\nconst newSlide = {\n  slide_index: state.slide_index + 1,\n  texte: raff.texte_final,\n  image_url: raff.image_url,\n  score_global: raff.score_global,\n  decision: raff.decision\n};\nconst updatedCarrousel = state.contenus_carrousel.concat([newSlide]);\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  brief: state.brief,\n  positionnement: state.positionnement,\n  avatar: state.avatar,\n  angles: state.angles,\n  ton_de_marque: state.ton_de_marque,\n  slide_index: state.slide_index + 1,\n  contenus_carrousel: updatedCarrousel,\n  is_test: state.is_test\n} }];" } },
     { "id": "c9", "name": "Boucle slides restante ?", "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [2900,-120],
       "parameters": { "conditions": { "combinator": "and", "conditions": [
         { "leftValue": "={{ $json.slide_index }}", "rightValue": 3, "operator": { "type": "number", "operation": "lt" } }

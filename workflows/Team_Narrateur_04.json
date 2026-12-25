@@ -40,7 +40,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  texte_brut: body.texte_brut !== undefined ? body.texte_brut : '',\n  hashtags: Array.isArray(body.hashtags) ? body.hashtags : [],\n  tentative: 1\n} }];"
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nconst is_test = body.is_test !== undefined ? !!body.is_test : ($json.body !== undefined);\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  texte_brut: body.texte_brut !== undefined ? body.texte_brut : '',\n  hashtags: Array.isArray(body.hashtags) ? body.hashtags : [],\n  is_test: is_test,\n  tentative: 1\n} }];"
       }
     },
     {
@@ -281,6 +281,31 @@
         "operation": "write",
         "fileName": "={{ $json.image_local_path }}",
         "options": {}
+      }
+    },
+    {
+      "id": "img1c",
+      "name": "Mode Test (skip Cloudinary) ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [1360, -140],
+      "parameters": {
+        "conditions": { "combinator": "and", "conditions": [
+          { "leftValue": "={{ $('Normaliser Entree').item.json.is_test }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true", "singleValue": true } }
+        ], "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 } },
+        "options": {}
+      }
+    },
+    {
+      "id": "img1d",
+      "name": "Simuler Upload (test)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1360, -70],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { secure_url: '' } }];"
       }
     },
     {
@@ -790,7 +815,36 @@
       "main": [
         [
           {
+            "node": "Mode Test (skip Cloudinary) ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mode Test (skip Cloudinary) ?": {
+      "main": [
+        [
+          {
+            "node": "Simuler Upload (test)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Uploader Cloudinary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simuler Upload (test)": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Resultat",
             "type": "main",
             "index": 0
           }
