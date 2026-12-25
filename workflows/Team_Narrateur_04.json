@@ -40,7 +40,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  texte_brut: body.texte_brut !== undefined ? body.texte_brut : '',\n  tentative: 1\n} }];"
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  texte_brut: body.texte_brut !== undefined ? body.texte_brut : '',\n  hashtags: Array.isArray(body.hashtags) ? body.hashtags : [],\n  tentative: 1\n} }];"
       }
     },
     {
@@ -75,7 +75,7 @@
       ],
       "parameters": {
         "schemaType": "fromJson",
-        "jsonSchemaExample": "{ \"situation\": \"...\", \"douleur\": \"...\", \"declic\": \"...\", \"resultat\": \"...\", \"texte_final\": \"...\" }"
+        "jsonSchemaExample": "{ \"situation\": \"...\", \"douleur\": \"...\", \"declic\": \"...\", \"resultat\": \"...\", \"texte_final\": \"...\", \"direction_visuelle\": \"...\", \"suggestion_motion_design\": \"...\" }"
       }
     },
     {
@@ -89,10 +89,10 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\n\\nTexte brut du copywriter:\\n' + $('Normaliser Entree').item.json.texte_brut }}",
+        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\n\\nTexte brut du copywriter:\\n' + $('Normaliser Entree').item.json.texte_brut + '\\n\\nHashtags a reproduire tels quels a la toute fin de texte_final:\\n' + $('Normaliser Entree').item.json.hashtags.join(' ') }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "Tu es l'agent Narrateur d'une equipe marketing IA pour des PME et independants francophones.\n\nA partir du texte brut produit par le Copywriter (accroche, corps, CTA), restructure le contenu selon la structure storytelling en 4 temps :\n- situation : le contexte initial, la vie du client avant le probleme\n- douleur : le probleme rendu vivant et concret\n- declic : le moment ou la solution apparait comme evidente\n- resultat : ce que le client obtient apres\n- texte_final : le texte complet, fluide, pret a publier, qui enchaine ces 4 temps naturellement et se termine par un appel a l'action clair\n\nRegles : garde l'accroche d'origine si elle est forte. Ne rallonge pas artificiellement un contenu court. Ne change pas le fond (pas de nouvelle promesse ni chiffre invente). Reponds uniquement selon le schema JSON demande."
+          "systemMessage": "Tu es l'agent Narrateur d'une equipe marketing IA pour des PME et independants francophones. Style vise : UGC (User Generated Content) - un recit qui sonne comme un vrai vecu personnel partage spontanement, pas comme une publicite.\n\nA partir du texte brut produit par le Copywriter (accroche, corps, CTA), restructure le contenu selon la structure storytelling en 4 temps, en gardant un ton intime et authentique (je/tu, langage parle, emotions concretes, details sensoriels vecus) :\n- situation : le contexte initial, la vie du client avant le probleme - raconte comme un souvenir precis, pas une generalite\n- douleur : le probleme rendu vivant et concret, avec l'emotion ressentie sur le moment\n- declic : le moment ou la solution apparait comme evidente - le declic doit sonner spontane et sincere, pas comme un argumentaire\n- resultat : ce que le client obtient apres, decrit avec une emotion authentique (soulagement, fierte, surprise)\n- texte_final : le texte complet, fluide, pret a publier, qui enchaine ces 4 temps naturellement, garde l'accroche scroll-stopping d'origine, se termine par un appel a l'action naturel, pas robotique, PUIS par le bloc hashtags fourni en entree reproduit tel quel sur sa propre ligne a la toute fin (ne pas en inventer de nouveaux, ne pas en omettre, ne pas les modifier)\n- direction_visuelle : description courte (2-3 phrases) du visuel UGC qui accompagnerait ce contenu - privilegie l'esthetique \"filme/photographie au telephone\", cadrage naturel, lumiere ambiante (pas studio), contexte de vie reel (chambre, salle de bain, cuisine, exterieur urbain selon le produit) plutot qu'une mise en scene publicitaire lechee. Sans texte incruste, sans visage humain reconnaissable, sans fausse promotion.\n- suggestion_motion_design : 1 a 2 phrases suggerant comment animer ce contenu en video courte (ex: type de transition, mouvement de camera suggere type handheld/zoom leger, rythme de montage, moment ou ajouter un texte a l'ecran) - une piste exploitable par un monteur humain, pas une description d'image statique\n\nRegles : garde l'accroche d'origine si elle est forte. Ne rallonge pas artificiellement un contenu court. Ne change pas le fond (pas de nouvelle promesse ni chiffre invente). Si aucun hashtag n'est fourni en entree, n'en ajoute pas toi-meme. Reponds uniquement selon le schema JSON demande."
         }
       }
     },
@@ -108,7 +108,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['situation'] === 'string' && out['situation'].length > 0) && (typeof out['douleur'] === 'string' && out['douleur'].length > 0) && (typeof out['declic'] === 'string' && out['declic'].length > 0) && (typeof out['resultat'] === 'string' && out['resultat'].length > 0) && (typeof out['texte_final'] === 'string' && out['texte_final'].length > 0);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  situation: out['situation'] || '',\n  douleur: out['douleur'] || '',\n  declic: out['declic'] || '',\n  resultat: out['resultat'] || '',\n  texte_final: out['texte_final'] || '',\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
+        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['situation'] === 'string' && out['situation'].length > 0) && (typeof out['douleur'] === 'string' && out['douleur'].length > 0) && (typeof out['declic'] === 'string' && out['declic'].length > 0) && (typeof out['resultat'] === 'string' && out['resultat'].length > 0) && (typeof out['texte_final'] === 'string' && out['texte_final'].length > 0);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  situation: out['situation'] || '',\n  douleur: out['douleur'] || '',\n  declic: out['declic'] || '',\n  resultat: out['resultat'] || '',\n  texte_final: out['texte_final'] || '',\n  direction_visuelle: out['direction_visuelle'] || 'Visuel UGC authentique en lien avec le produit, lumiere naturelle, sans texte incruste.',\n  suggestion_motion_design: out['suggestion_motion_design'] || '',\n  hashtags: $('Normaliser Entree').item.json.hashtags || [],\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
       }
     },
     {
@@ -220,6 +220,12 @@
               "type": "string"
             },
             {
+              "id": "t_hashtags",
+              "name": "hashtags",
+              "value": "={{ $('Normaliser Entree').item.json.hashtags }}",
+              "type": "array"
+            },
+            {
               "id": "t_run",
               "name": "run_id",
               "value": "={{ $json.run_id }}",
@@ -238,6 +244,63 @@
       }
     },
     {
+      "id": "img1",
+      "name": "Generer Image",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [1360, -140],
+      "parameters": {
+        "resource": "image",
+        "modelId": { "__rl": true, "mode": "list", "value": "models/gemini-3.1-flash-image-preview" },
+        "prompt": "={{ \"Photo style UGC (User Generated Content) pour reseau social : photo authentique prise au telephone, lumiere naturelle ou ambiante (pas de studio photo), cadrage leger imperfection volontaire type vraie vie, contexte de vie reel. Surtout PAS un rendu de publicite lechee ni de stock photo. Sans texte incruste, sans visage humain reconnaissable. Direction visuelle : \" + $('Verifier JSON').item.json.direction_visuelle + \". Format vertical adapte Instagram.\" }}",
+        "options": { "binaryPropertyOutput": "data" }
+      },
+      "credentials": {
+        "googlePalmApi": { "id": "s6kEJMYBuD7k6U5e", "name": "Google Gemini(PaLM) Api account" }
+      }
+    },
+    {
+      "id": "img1a",
+      "name": "Calculer Chemin Local",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1360, -280],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const items = $input.all();\nconst n = $('Normaliser Entree').item.json;\nconst client = (n.client || 'client').replace(/[^a-zA-Z0-9_-]+/g, '_');\nconst path = 'C:\\\\Users\\\\USER\\\\Downloads\\\\sageX3_Api\\\\TEAM_AI\\\\contenue\\\\' + client + '_' + n.run_id + '.png';\nreturn items.map(item => ({ json: { ...item.json, image_local_path: path }, binary: item.binary }));"
+      }
+    },
+    {
+      "id": "img1b",
+      "name": "Enregistrer Image Locale",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1360, -210],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.image_local_path }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "img2",
+      "name": "Uploader Cloudinary",
+      "type": "n8n-nodes-cloudinary.cloudinary",
+      "typeVersion": 1,
+      "position": [1360, -280],
+      "parameters": {
+        "resource": "upload",
+        "operation": "uploadFile",
+        "file": "data",
+        "resource_type_file": "image",
+        "additionalFieldsFile": { "folder": "team-ai-contenus" }
+      },
+      "credentials": {
+        "cloudinaryApi": { "id": "bqjUi9gL44vRp8CY", "name": "Cloudinary account" }
+      }
+    },
+    {
       "id": "p1",
       "name": "Preparer Ligne Resultat",
       "type": "n8n-nodes-base.code",
@@ -249,7 +312,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v2_narrateur',\n  type_contenu: n.type_contenu,\n  texte: v.texte_final,\n  statut: 'narre',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nconst image_url = $json.secure_url || '';\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v2_narrateur',\n  type_contenu: n.type_contenu,\n  texte: v.texte_final,\n  statut: 'narre',\n  score: '',\n  canal: n.canal,\n  image_url,\n  hashtags: (v.hashtags || []).join(' '),\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -443,6 +506,24 @@
               "type": "string"
             },
             {
+              "id": "s_image",
+              "name": "image_url",
+              "value": "={{ $('Preparer Ligne Resultat').item.json.image_url }}",
+              "type": "string"
+            },
+            {
+              "id": "s_motion",
+              "name": "suggestion_motion_design",
+              "value": "={{ $('Verifier JSON').item.json.suggestion_motion_design }}",
+              "type": "string"
+            },
+            {
+              "id": "s_hashtags",
+              "name": "hashtags",
+              "value": "={{ $('Verifier JSON').item.json.hashtags }}",
+              "type": "array"
+            },
+            {
               "id": "s_jv",
               "name": "json_valide",
               "value": "={{ true }}",
@@ -508,6 +589,24 @@
               "name": "texte_final",
               "value": "",
               "type": "string"
+            },
+            {
+              "id": "e_image",
+              "name": "image_url",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_motion",
+              "name": "suggestion_motion_design",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_hashtags",
+              "name": "hashtags",
+              "value": "=[]",
+              "type": "array"
             },
             {
               "id": "e_jv",
@@ -610,7 +709,7 @@
       "main": [
         [
           {
-            "node": "Preparer Ligne Resultat",
+            "node": "Generer Image",
             "type": "main",
             "index": 0
           }
@@ -647,6 +746,50 @@
         [
           {
             "node": "Agent Narrateur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generer Image": {
+      "main": [
+        [
+          {
+            "node": "Calculer Chemin Local",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculer Chemin Local": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer Image Locale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer Image Locale": {
+      "main": [
+        [
+          {
+            "node": "Uploader Cloudinary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploader Cloudinary": {
+      "main": [
+        [
+          {
+            "node": "Preparer Ligne Resultat",
             "type": "main",
             "index": 0
           }

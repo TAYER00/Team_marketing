@@ -4,7 +4,7 @@
     { "id": "o1", "name": "Nouvelle Demande", "type": "n8n-nodes-base.formTrigger", "typeVersion": 2.2, "position": [0,0],
       "parameters": {
         "formTitle": "Team_AI - Nouvelle demande de contenu",
-        "formDescription": "Demande de production de contenu marketing (post, email, script, fiche produit)",
+        "formDescription": "Demande de production de contenu marketing (post, email, script, fiche produit). Genere 3 contenus (carrousel) pour un post.",
         "formFields": { "values": [
           { "fieldLabel": "Nom du client", "fieldType": "text", "requiredField": true },
           { "fieldLabel": "Type de contenu", "fieldType": "dropdown", "fieldOptions": { "values": [
@@ -41,107 +41,138 @@
           "objections": "={{ $json.objections }}",
           "preuves": "={{ $json.preuves }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
-    { "id": "o5", "name": "Appeler Copywriter", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [920,0],
+
+    { "id": "c1", "name": "Init Boucle Carrousel", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [920,0],
+      "parameters": { "mode": "manual", "assignments": { "assignments": [
+        { "id": "ic1", "name": "run_id", "value": "={{ $('Initialiser Run').item.json.run_id }}", "type": "string" },
+        { "id": "ic2", "name": "client", "value": "={{ $('Initialiser Run').item.json.client }}", "type": "string" },
+        { "id": "ic3", "name": "type_contenu", "value": "={{ $('Initialiser Run').item.json.type_contenu }}", "type": "string" },
+        { "id": "ic4", "name": "canal", "value": "={{ $('Initialiser Run').item.json.canal }}", "type": "string" },
+        { "id": "ic5", "name": "brief", "value": "={{ $('Initialiser Run').item.json.brief }}", "type": "string" },
+        { "id": "ic6", "name": "positionnement", "value": "={{ $json.positionnement }}", "type": "string" },
+        { "id": "ic7", "name": "avatar", "value": "={{ $json.avatar }}", "type": "string" },
+        { "id": "ic8", "name": "angles", "value": "={{ $json.angles }}", "type": "array" },
+        { "id": "ic9", "name": "ton_de_marque", "value": "={{ $json.ton_de_marque }}", "type": "string" },
+        { "id": "ic10", "name": "slide_index", "value": "=0", "type": "number" },
+        { "id": "ic11", "name": "contenus_carrousel", "value": "=[]", "type": "array" }
+      ] }, "includeOtherFields": false, "options": {} } },
+    { "id": "c1b", "name": "Point Boucle Carrousel", "type": "n8n-nodes-base.noOp", "typeVersion": 1, "position": [1140,0], "parameters": {} },
+
+    { "id": "c2", "name": "Appeler Copywriter Slide", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [1360,0],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "2JNR2YgQnLTKs9Dj", "cachedResultName": "Team_Copywriter_03" },
         "workflowInputs": { "mappingMode": "defineBelow", "value": {
-          "run_id": "={{ $('Initialiser Run').item.json.run_id }}",
-          "client": "={{ $('Initialiser Run').item.json.client }}",
-          "type_contenu": "={{ $('Initialiser Run').item.json.type_contenu }}",
-          "canal": "={{ $('Initialiser Run').item.json.canal }}",
+          "run_id": "={{ $json.run_id }}",
+          "client": "={{ $json.client }}",
+          "type_contenu": "={{ $json.type_contenu }}",
+          "canal": "={{ $json.canal }}",
           "positionnement": "={{ $json.positionnement }}",
           "avatar": "={{ $json.avatar }}",
-          "angles": "={{ $json.angles }}",
+          "angles": "={{ [ $json.angles[$json.slide_index] ] }}",
           "ton_de_marque": "={{ $json.ton_de_marque }}",
-          "brief": "={{ $('Initialiser Run').item.json.brief }}"
+          "brief": "={{ $json.brief }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
-    { "id": "o6", "name": "Construire Texte Brut", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1140,0],
+    { "id": "c3", "name": "Construire Texte Brut Slide", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1580,0],
       "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
-        "jsCode": "const v = $json;\nreturn [{ json: {\n  run_id: $('Initialiser Run').item.json.run_id,\n  client: $('Initialiser Run').item.json.client,\n  type_contenu: $('Initialiser Run').item.json.type_contenu,\n  canal: $('Initialiser Run').item.json.canal,\n  ton_de_marque: $('Appeler Strategie').item.json.ton_de_marque,\n  texte_brut: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta\n} }];" } },
-    { "id": "o7", "name": "Appeler Narrateur", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [1360,0],
+        "jsCode": "const v = $json;\nconst state = $('Point Boucle Carrousel').item.json;\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  ton_de_marque: state.ton_de_marque,\n  texte_brut: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  hashtags: v.hashtags || [],\n  mots_cles_seo: v.mots_cles_seo || [],\n  suggestions_diffusion: v.suggestions_diffusion || []\n} }];" } },
+    { "id": "c4", "name": "Appeler Narrateur Slide", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [1800,0],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "AC7stOS9R6Dz7G8I", "cachedResultName": "Team_Narrateur_04" },
         "workflowInputs": { "mappingMode": "defineBelow", "value": {
           "run_id": "={{ $json.run_id }}", "client": "={{ $json.client }}",
           "type_contenu": "={{ $json.type_contenu }}", "canal": "={{ $json.canal }}",
-          "texte_brut": "={{ $json.texte_brut }}"
+          "texte_brut": "={{ $json.texte_brut }}", "hashtags": "={{ $json.hashtags }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
-    { "id": "o8", "name": "Preparer Entree Raffineur", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [1580,0],
+    { "id": "c5", "name": "Preparer Entree Raffineur Slide", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [2020,0],
       "parameters": { "mode": "manual", "assignments": { "assignments": [
-        { "id": "pe1", "name": "run_id", "value": "={{ $('Initialiser Run').item.json.run_id }}", "type": "string" },
-        { "id": "pe2", "name": "client", "value": "={{ $('Initialiser Run').item.json.client }}", "type": "string" },
-        { "id": "pe3", "name": "texte", "value": "={{ $json.texte_final }}", "type": "string" },
-        { "id": "pe4", "name": "ton_de_marque", "value": "={{ $('Construire Texte Brut').item.json.ton_de_marque }}", "type": "string" },
-        { "id": "pe5", "name": "type_contenu", "value": "={{ $('Initialiser Run').item.json.type_contenu }}", "type": "string" },
-        { "id": "pe6", "name": "canal", "value": "={{ $('Initialiser Run').item.json.canal }}", "type": "string" },
-        { "id": "pe7", "name": "tentative_approbation", "value": "=1", "type": "number" }
+        { "id": "pes1", "name": "run_id", "value": "={{ $('Point Boucle Carrousel').item.json.run_id }}", "type": "string" },
+        { "id": "pes2", "name": "client", "value": "={{ $('Point Boucle Carrousel').item.json.client }}", "type": "string" },
+        { "id": "pes3", "name": "texte", "value": "={{ $json.texte_final }}", "type": "string" },
+        { "id": "pes4", "name": "ton_de_marque", "value": "={{ $('Point Boucle Carrousel').item.json.ton_de_marque }}", "type": "string" },
+        { "id": "pes5", "name": "type_contenu", "value": "={{ $('Point Boucle Carrousel').item.json.type_contenu }}", "type": "string" },
+        { "id": "pes6", "name": "canal", "value": "={{ $('Point Boucle Carrousel').item.json.canal }}", "type": "string" },
+        { "id": "pes7", "name": "image_url", "value": "={{ $json.image_url }}", "type": "string" }
       ] }, "includeOtherFields": false, "options": {} } },
-    { "id": "o9", "name": "Appeler Raffineur", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [1800,0],
+    { "id": "c6", "name": "Appeler Raffineur Slide", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [2240,0],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "TcQ1SFnMdhGep0Cu", "cachedResultName": "Team_Raffineur_06" },
         "workflowInputs": { "mappingMode": "defineBelow", "value": {
           "run_id": "={{ $json.run_id }}", "client": "={{ $json.client }}", "texte": "={{ $json.texte }}",
-          "ton_de_marque": "={{ $json.ton_de_marque }}", "type_contenu": "={{ $json.type_contenu }}", "canal": "={{ $json.canal }}"
+          "ton_de_marque": "={{ $json.ton_de_marque }}", "type_contenu": "={{ $json.type_contenu }}", "canal": "={{ $json.canal }}",
+          "image_url": "={{ $json.image_url }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
-    { "id": "o10", "name": "Raffineur OK technique ?", "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [2020,0],
+    { "id": "c7", "name": "Raffineur OK technique ? Slide", "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [2460,0],
       "parameters": { "conditions": { "combinator": "and", "conditions": [
         { "leftValue": "={{ $json.decision }}", "rightValue": "escalade_technique", "operator": { "type": "string", "operation": "notEquals" } }
       ], "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 } }, "options": {} } },
-    { "id": "o11", "name": "Sortie Finale Erreur Technique", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [2240,120],
+    { "id": "o11", "name": "Sortie Finale Erreur Technique", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [2680,160],
       "parameters": { "mode": "manual", "assignments": { "assignments": [
         { "id": "et1", "name": "run_id", "value": "={{ $('Initialiser Run').item.json.run_id }}", "type": "string" },
         { "id": "et2", "name": "decision_finale", "value": "escalade_technique", "type": "string" }
       ] }, "includeOtherFields": false, "options": {} } },
-    { "id": "o12", "name": "Appeler Approbation", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [2240,-80],
+
+    { "id": "c8", "name": "Ajouter Slide Au Carrousel", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [2680,-120],
+      "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
+        "jsCode": "const state = $('Point Boucle Carrousel').item.json;\nconst raff = $json;\nconst newSlide = {\n  slide_index: state.slide_index + 1,\n  texte: raff.texte_final,\n  image_url: raff.image_url,\n  score_global: raff.score_global,\n  decision: raff.decision\n};\nconst updatedCarrousel = state.contenus_carrousel.concat([newSlide]);\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  brief: state.brief,\n  positionnement: state.positionnement,\n  avatar: state.avatar,\n  angles: state.angles,\n  ton_de_marque: state.ton_de_marque,\n  slide_index: state.slide_index + 1,\n  contenus_carrousel: updatedCarrousel\n} }];" } },
+    { "id": "c9", "name": "Boucle slides restante ?", "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [2900,-120],
+      "parameters": { "conditions": { "combinator": "and", "conditions": [
+        { "leftValue": "={{ $json.slide_index }}", "rightValue": 3, "operator": { "type": "number", "operation": "lt" } }
+      ], "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 } }, "options": {} } },
+
+    { "id": "c10", "name": "Preparer Approbation Carrousel", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [3120,-200],
+      "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
+        "jsCode": "const s = $json;\nconst slides = s.contenus_carrousel;\nconst MAX_PREVIEW = 280;\nconst preview = t => t.length > MAX_PREVIEW ? t.slice(0, MAX_PREVIEW) + '...' : t;\nconst texteApprobation = slides.map(sl => 'Slide ' + sl.slide_index + ' (score ' + sl.score_global + '/10) :\\n' + preview(sl.texte)).join('\\n\\n');\nconst avgScore = Math.round((slides.reduce((a,b)=>a+(b.score_global||0),0) / slides.length) * 10) / 10;\nconst image_urls = slides.map(sl => sl.image_url).filter(Boolean);\nreturn [{ json: {\n  run_id: s.run_id,\n  client: s.client,\n  type_contenu: s.type_contenu,\n  canal: s.canal,\n  texte: texteApprobation,\n  image_url: slides[0].image_url,\n  image_urls: image_urls,\n  score_global: avgScore,\n  contenus_carrousel: slides\n} }];" } },
+    { "id": "c11", "name": "Appeler Approbation", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [3340,-200],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "WjVfHF62cM9RY8Wd", "cachedResultName": "Team_Approbation_07" },
         "workflowInputs": { "mappingMode": "defineBelow", "value": {
           "run_id": "={{ $json.run_id }}",
-          "client": "={{ $('Initialiser Run').item.json.client }}",
-          "texte": "={{ $json.texte_final }}",
-          "type_contenu": "={{ $('Initialiser Run').item.json.type_contenu }}",
-          "canal": "={{ $('Initialiser Run').item.json.canal }}",
-          "score_global": "={{ $json.score_global }}"
+          "client": "={{ $json.client }}",
+          "texte": "={{ $json.texte }}",
+          "type_contenu": "={{ $json.type_contenu }}",
+          "canal": "={{ $json.canal }}",
+          "score_global": "={{ $json.score_global }}",
+          "image_url": "={{ $json.image_url }}",
+          "image_urls": "={{ $json.image_urls }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
-    { "id": "o13", "name": "Appeler Validation", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [2460,-80],
+
+    { "id": "c12", "name": "Init Boucle Publication", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [3560,-200],
+      "parameters": { "mode": "manual", "assignments": { "assignments": [
+        { "id": "ip1", "name": "run_id", "value": "={{ $json.run_id }}", "type": "string" },
+        { "id": "ip2", "name": "decision_humaine", "value": "={{ $json.decision_humaine }}", "type": "string" },
+        { "id": "ip3", "name": "commentaire", "value": "={{ $json.commentaire }}", "type": "string" },
+        { "id": "ip4", "name": "client", "value": "={{ $('Preparer Approbation Carrousel').item.json.client }}", "type": "string" },
+        { "id": "ip5", "name": "type_contenu", "value": "={{ $('Preparer Approbation Carrousel').item.json.type_contenu }}", "type": "string" },
+        { "id": "ip6", "name": "canal", "value": "={{ $('Preparer Approbation Carrousel').item.json.canal }}", "type": "string" },
+        { "id": "ip7", "name": "contenus_carrousel", "value": "={{ $('Preparer Approbation Carrousel').item.json.contenus_carrousel }}", "type": "array" },
+        { "id": "ip8", "name": "pub_index", "value": "=0", "type": "number" }
+      ] }, "includeOtherFields": false, "options": {} } },
+    { "id": "c13", "name": "Point Boucle Publication", "type": "n8n-nodes-base.noOp", "typeVersion": 1, "position": [3780,-200], "parameters": {} },
+    { "id": "c14", "name": "Appeler Validation Slide", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [4000,-200],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "bUDmwYs1bYF28ChQ", "cachedResultName": "Team_Validation_08" },
         "workflowInputs": { "mappingMode": "defineBelow", "value": {
           "run_id": "={{ $json.run_id }}",
-          "client": "={{ $('Initialiser Run').item.json.client }}",
-          "texte": "={{ $json.texte }}",
+          "client": "={{ $json.client }}",
+          "texte": "={{ $json.contenus_carrousel[$json.pub_index].texte }}",
           "type_contenu": "={{ $json.type_contenu }}",
           "canal": "={{ $json.canal }}",
           "decision_humaine": "={{ $json.decision_humaine }}",
-          "commentaire": "={{ $json.commentaire }}"
+          "commentaire": "={{ $json.commentaire }}",
+          "image_url": "={{ $json.contenus_carrousel[$json.pub_index].image_url }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
-    { "id": "o14", "name": "Decision = modifier ?", "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [2680,-80],
+    { "id": "c15", "name": "Preparer Boucle Publication Suivante", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [4220,-200],
+      "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
+        "jsCode": "const state = $('Point Boucle Publication').item.json;\nconst res = $json;\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  decision_humaine: state.decision_humaine,\n  commentaire: state.commentaire,\n  contenus_carrousel: state.contenus_carrousel,\n  pub_index: state.pub_index + 1,\n  derniere_decision: res.decision\n} }];" } },
+    { "id": "c16", "name": "Boucle publication restante ?", "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [4440,-200],
       "parameters": { "conditions": { "combinator": "and", "conditions": [
-        { "leftValue": "={{ $json.decision }}", "rightValue": "modifier", "operator": { "type": "string", "operation": "equals" } }
+        { "leftValue": "={{ $json.pub_index }}", "rightValue": 3, "operator": { "type": "number", "operation": "lt" } }
       ], "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 } }, "options": {} } },
-    { "id": "o15", "name": "Boucle restante ?", "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [2900,-160],
-      "parameters": { "conditions": { "combinator": "and", "conditions": [
-        { "leftValue": "={{ $('Preparer Entree Raffineur').item.json.tentative_approbation }}", "rightValue": 2, "operator": { "type": "number", "operation": "lt" } }
-      ], "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 } }, "options": {} } },
-    { "id": "o16", "name": "Preparer Reboucle Raffineur", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [3120,-220],
+    { "id": "c17", "name": "Sortie Finale Carrousel", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [4660,-280],
       "parameters": { "mode": "manual", "assignments": { "assignments": [
-        { "id": "rb1", "name": "run_id", "value": "={{ $('Initialiser Run').item.json.run_id }}", "type": "string" },
-        { "id": "rb2", "name": "client", "value": "={{ $('Initialiser Run').item.json.client }}", "type": "string" },
-        { "id": "rb3", "name": "texte", "value": "={{ $json.texte }}", "type": "string" },
-        { "id": "rb4", "name": "ton_de_marque", "value": "={{ $('Construire Texte Brut').item.json.ton_de_marque }}", "type": "string" },
-        { "id": "rb5", "name": "type_contenu", "value": "={{ $('Initialiser Run').item.json.type_contenu }}", "type": "string" },
-        { "id": "rb6", "name": "canal", "value": "={{ $('Initialiser Run').item.json.canal }}", "type": "string" },
-        { "id": "rb7", "name": "tentative_approbation", "value": "={{ $('Preparer Entree Raffineur').item.json.tentative_approbation + 1 }}", "type": "number" }
-      ] }, "includeOtherFields": false, "options": {} } },
-    { "id": "o17", "name": "Sortie Finale Boucle Max", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [3120,-60],
-      "parameters": { "mode": "manual", "assignments": { "assignments": [
-        { "id": "bm1", "name": "run_id", "value": "={{ $('Initialiser Run').item.json.run_id }}", "type": "string" },
-        { "id": "bm2", "name": "decision_finale", "value": "escalade_humaine_boucle_max", "type": "string" }
-      ] }, "includeOtherFields": false, "options": {} } },
-    { "id": "o18", "name": "Sortie Finale", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [2900,20],
-      "parameters": { "mode": "manual", "assignments": { "assignments": [
-        { "id": "sf1", "name": "run_id", "value": "={{ $('Initialiser Run').item.json.run_id }}", "type": "string" },
-        { "id": "sf2", "name": "decision_finale", "value": "={{ $json.decision }}", "type": "string" }
+        { "id": "sfc1", "name": "run_id", "value": "={{ $json.run_id }}", "type": "string" },
+        { "id": "sfc2", "name": "decision_finale", "value": "={{ $json.derniere_decision }}", "type": "string" },
+        { "id": "sfc3", "name": "nb_slides", "value": "=3", "type": "number" }
       ] }, "includeOtherFields": false, "options": {} } }
   ],
   "connections": {
@@ -149,27 +180,33 @@
     "Declencheur Test": { "main": [[{ "node": "Initialiser Run", "type": "main", "index": 0 }]] },
     "Initialiser Run": { "main": [[{ "node": "Appeler Recherche", "type": "main", "index": 0 }]] },
     "Appeler Recherche": { "main": [[{ "node": "Appeler Strategie", "type": "main", "index": 0 }]] },
-    "Appeler Strategie": { "main": [[{ "node": "Appeler Copywriter", "type": "main", "index": 0 }]] },
-    "Appeler Copywriter": { "main": [[{ "node": "Construire Texte Brut", "type": "main", "index": 0 }]] },
-    "Construire Texte Brut": { "main": [[{ "node": "Appeler Narrateur", "type": "main", "index": 0 }]] },
-    "Appeler Narrateur": { "main": [[{ "node": "Preparer Entree Raffineur", "type": "main", "index": 0 }]] },
-    "Preparer Entree Raffineur": { "main": [[{ "node": "Appeler Raffineur", "type": "main", "index": 0 }]] },
-    "Appeler Raffineur": { "main": [[{ "node": "Raffineur OK technique ?", "type": "main", "index": 0 }]] },
-    "Raffineur OK technique ?": { "main": [
-      [{ "node": "Appeler Approbation", "type": "main", "index": 0 }],
+    "Appeler Strategie": { "main": [[{ "node": "Init Boucle Carrousel", "type": "main", "index": 0 }]] },
+    "Init Boucle Carrousel": { "main": [[{ "node": "Point Boucle Carrousel", "type": "main", "index": 0 }]] },
+    "Point Boucle Carrousel": { "main": [[{ "node": "Appeler Copywriter Slide", "type": "main", "index": 0 }]] },
+    "Appeler Copywriter Slide": { "main": [[{ "node": "Construire Texte Brut Slide", "type": "main", "index": 0 }]] },
+    "Construire Texte Brut Slide": { "main": [[{ "node": "Appeler Narrateur Slide", "type": "main", "index": 0 }]] },
+    "Appeler Narrateur Slide": { "main": [[{ "node": "Preparer Entree Raffineur Slide", "type": "main", "index": 0 }]] },
+    "Preparer Entree Raffineur Slide": { "main": [[{ "node": "Appeler Raffineur Slide", "type": "main", "index": 0 }]] },
+    "Appeler Raffineur Slide": { "main": [[{ "node": "Raffineur OK technique ? Slide", "type": "main", "index": 0 }]] },
+    "Raffineur OK technique ? Slide": { "main": [
+      [{ "node": "Ajouter Slide Au Carrousel", "type": "main", "index": 0 }],
       [{ "node": "Sortie Finale Erreur Technique", "type": "main", "index": 0 }]
     ] },
-    "Appeler Approbation": { "main": [[{ "node": "Appeler Validation", "type": "main", "index": 0 }]] },
-    "Appeler Validation": { "main": [[{ "node": "Decision = modifier ?", "type": "main", "index": 0 }]] },
-    "Decision = modifier ?": { "main": [
-      [{ "node": "Boucle restante ?", "type": "main", "index": 0 }],
-      [{ "node": "Sortie Finale", "type": "main", "index": 0 }]
+    "Ajouter Slide Au Carrousel": { "main": [[{ "node": "Boucle slides restante ?", "type": "main", "index": 0 }]] },
+    "Boucle slides restante ?": { "main": [
+      [{ "node": "Point Boucle Carrousel", "type": "main", "index": 0 }],
+      [{ "node": "Preparer Approbation Carrousel", "type": "main", "index": 0 }]
     ] },
-    "Boucle restante ?": { "main": [
-      [{ "node": "Preparer Reboucle Raffineur", "type": "main", "index": 0 }],
-      [{ "node": "Sortie Finale Boucle Max", "type": "main", "index": 0 }]
-    ] },
-    "Preparer Reboucle Raffineur": { "main": [[{ "node": "Appeler Raffineur", "type": "main", "index": 0 }]] }
+    "Preparer Approbation Carrousel": { "main": [[{ "node": "Appeler Approbation", "type": "main", "index": 0 }]] },
+    "Appeler Approbation": { "main": [[{ "node": "Init Boucle Publication", "type": "main", "index": 0 }]] },
+    "Init Boucle Publication": { "main": [[{ "node": "Point Boucle Publication", "type": "main", "index": 0 }]] },
+    "Point Boucle Publication": { "main": [[{ "node": "Appeler Validation Slide", "type": "main", "index": 0 }]] },
+    "Appeler Validation Slide": { "main": [[{ "node": "Preparer Boucle Publication Suivante", "type": "main", "index": 0 }]] },
+    "Preparer Boucle Publication Suivante": { "main": [[{ "node": "Boucle publication restante ?", "type": "main", "index": 0 }]] },
+    "Boucle publication restante ?": { "main": [
+      [{ "node": "Point Boucle Publication", "type": "main", "index": 0 }],
+      [{ "node": "Sortie Finale Carrousel", "type": "main", "index": 0 }]
+    ] }
   },
   "settings": { "executionOrder": "v1", "errorWorkflow": "AifgwE4TyxF1TIxs" }
 }

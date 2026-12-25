@@ -40,7 +40,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  score_global: body.score_global || 0\n} }];"
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nconst image_urls = Array.isArray(body.image_urls) && body.image_urls.length > 0 ? body.image_urls : (body.image_url ? [body.image_url] : []);\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  image_url: body.image_url || '',\n  image_urls: image_urls,\n  score_global: body.score_global || 0\n} }];"
       }
     },
     {
@@ -73,6 +73,60 @@
       }
     },
     {
+      "id": "a4b",
+      "name": "Image disponible ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [580, 90],
+      "parameters": {
+        "conditions": { "combinator": "and", "conditions": [
+          { "leftValue": "={{ $('Normaliser Entree').item.json.image_urls.length }}", "rightValue": 0, "operator": { "type": "number", "operation": "gt" } }
+        ], "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 } },
+        "options": {}
+      }
+    },
+    {
+      "id": "a4x",
+      "name": "Exploser Images",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [610, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const urls = $('Normaliser Entree').item.json.image_urls;\nreturn urls.map((url, i) => ({ json: { image_url: url, index: i + 1, total: urls.length } }));"
+      }
+    },
+    {
+      "id": "a4c",
+      "name": "Envoyer Photo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [670, 0],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Lire Chat ID').item.json.config_value }}",
+        "file": "={{ $json.image_url }}",
+        "additionalFields": { "caption": "=Slide {{ $json.index }}/{{ $json.total }} - run_id {{ $('Normaliser Entree').item.json.run_id }}" }
+      },
+      "credentials": {
+        "telegramApi": { "id": "RmC35ad3O35fytCn", "name": "Telegram account" }
+      }
+    },
+    {
+      "id": "a4m",
+      "name": "Fusionner Apres Photos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [730, 0],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Normaliser Entree').item.json }];"
+      }
+    },
+    {
       "id": "a5",
       "name": "Demander Approbation",
       "type": "n8n-nodes-base.telegram",
@@ -84,7 +138,7 @@
       "parameters": {
         "resource": "message",
         "operation": "sendAndWait",
-        "chatId": "={{ $json.config_value }}",
+        "chatId": "={{ $('Lire Chat ID').item.json.config_value }}",
         "message": "=Nouveau contenu a approuver (run_id: {{ $('Normaliser Entree').item.json.run_id }})\n\nClient: {{ $('Normaliser Entree').item.json.client }}\nType: {{ $('Normaliser Entree').item.json.type_contenu }} | Canal: {{ $('Normaliser Entree').item.json.canal }}\nScore qualite: {{ $('Normaliser Entree').item.json.score_global }}/10\n\n---\n{{ $('Normaliser Entree').item.json.texte }}",
         "responseType": "customForm",
         "defineForm": "fields",
@@ -137,7 +191,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const j = $json;\nconst data = j.data || j;\nconst decisionBrute = (data['Decision'] || data.Decision || '').toString().toLowerCase();\nconst commentaire = data['Commentaire'] || data.Commentaire || '';\nlet decision = 'rejeter';\nif (decisionBrute.startsWith('approuv')) decision = 'approuver';\nelse if (decisionBrute.startsWith('modif')) decision = 'modifier';\nelse if (decisionBrute.startsWith('rejet')) decision = 'rejeter';\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  client: $('Normaliser Entree').item.json.client,\n  texte: $('Normaliser Entree').item.json.texte,\n  type_contenu: $('Normaliser Entree').item.json.type_contenu,\n  canal: $('Normaliser Entree').item.json.canal,\n  decision_humaine: decision,\n  commentaire: commentaire,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const j = $json;\nconst data = j.data || j;\nconst decisionBrute = (data['Decision'] || data.Decision || '').toString().toLowerCase();\nconst commentaire = data['Commentaire'] || data.Commentaire || '';\nlet decision = 'rejeter';\nif (decisionBrute.startsWith('approuv')) decision = 'approuver';\nelse if (decisionBrute.startsWith('modif')) decision = 'modifier';\nelse if (decisionBrute.startsWith('rejet')) decision = 'rejeter';\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  client: $('Normaliser Entree').item.json.client,\n  texte: $('Normaliser Entree').item.json.texte,\n  type_contenu: $('Normaliser Entree').item.json.type_contenu,\n  canal: $('Normaliser Entree').item.json.canal,\n  image_url: $('Normaliser Entree').item.json.image_url,\n  decision_humaine: decision,\n  commentaire: commentaire,\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -240,6 +294,12 @@
               "name": "commentaire",
               "value": "={{ $('Interpreter Reponse').item.json.commentaire }}",
               "type": "string"
+            },
+            {
+              "id": "s7",
+              "name": "image_url",
+              "value": "={{ $('Interpreter Reponse').item.json.image_url }}",
+              "type": "string"
             }
           ]
         },
@@ -283,6 +343,57 @@
       ]
     },
     "Lire Chat ID": {
+      "main": [
+        [
+          {
+            "node": "Image disponible ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image disponible ?": {
+      "main": [
+        [
+          {
+            "node": "Exploser Images",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demander Approbation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exploser Images": {
+      "main": [
+        [
+          {
+            "node": "Envoyer Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer Photo": {
+      "main": [
+        [
+          {
+            "node": "Fusionner Apres Photos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fusionner Apres Photos": {
       "main": [
         [
           {

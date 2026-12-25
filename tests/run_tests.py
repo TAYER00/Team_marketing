@@ -84,14 +84,17 @@ def test_03(only):
     code, r = post("team-test-03-copywriter", load_fixture("03_copywriter_nominal.json"))
     check("03 nominal - HTTP 200", code == 200, str(code))
     check("03 nominal - accroche + cta presents", bool(r.get("accroche")) and bool(r.get("cta")))
+    check("03 nominal - hashtags non vide", len(r.get("hashtags", [])) > 0)
 
 
 def test_04(only):
     if only and "04" not in only:
         return
-    code, r = post("team-test-04-narrateur", load_fixture("04_narrateur_nominal.json"))
+    code, r = post("team-test-04-narrateur", load_fixture("04_narrateur_nominal.json"), timeout=60)
     check("04 nominal - HTTP 200", code == 200, str(code))
     check("04 nominal - texte_final present", bool(r.get("texte_final")))
+    check("04 nominal - image_url generee et hebergee", bool(r.get("image_url")) and r.get("image_url", "").startswith("http"))
+    check("04 nominal - hashtags integres dans texte_final", "#modemarocaine" in r.get("texte_final", ""))
 
 
 def test_05(only):

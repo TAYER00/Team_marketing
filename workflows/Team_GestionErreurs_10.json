@@ -13,13 +13,15 @@
     { "id": "e3b", "name": "Preparer Ligne Erreur", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [600,0],
       "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
         "jsCode": "const d = $('Extraire Details').item.json;\nreturn [{ json: {\n  run_id: d.run_id,\n  workflow: d.workflow,\n  noeud: d.noeud,\n  erreur: d.erreur,\n  timestamp: d.timestamp\n} }];" } },
-    { "id": "e4", "name": "Logger Erreur", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5, "position": [700,0],
+    { "id": "e4", "name": "Logger Erreur", "type": "n8n-nodes-base.googleSheets", "typeVersion": 4.5, "position": [820,120],
+      "onError": "continueRegularOutput",
       "parameters": { "resource": "sheet", "operation": "append",
         "documentId": { "__rl": true, "mode": "id", "value": "1jUyGTvdJmWqAupUO7_fPAoFGj_q49VibkGBw7LW7fv8" },
         "sheetName": { "__rl": true, "mode": "name", "value": "Erreurs" },
         "columns": { "mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": [] }, "options": {} },
       "credentials": { "googleSheetsOAuth2Api": { "id": "9QITsUc5tx6UwVXi", "name": "Google Sheets account" } } },
-    { "id": "e5", "name": "Alerter Telegram", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [920,0],
+    { "id": "e5", "name": "Alerter Telegram", "type": "n8n-nodes-base.telegram", "typeVersion": 1.2, "position": [700,-100],
+      "onError": "continueRegularOutput",
       "parameters": {
         "resource": "message", "operation": "sendMessage",
         "chatId": "={{ $('Lire Chat ID').item.json.config_value }}",
@@ -31,9 +33,11 @@
   "connections": {
     "Error Trigger": { "main": [[{ "node": "Extraire Details", "type": "main", "index": 0 }]] },
     "Extraire Details": { "main": [[{ "node": "Lire Chat ID", "type": "main", "index": 0 }]] },
-    "Lire Chat ID": { "main": [[{ "node": "Preparer Ligne Erreur", "type": "main", "index": 0 }]] },
-    "Preparer Ligne Erreur": { "main": [[{ "node": "Logger Erreur", "type": "main", "index": 0 }]] },
-    "Logger Erreur": { "main": [[{ "node": "Alerter Telegram", "type": "main", "index": 0 }]] }
+    "Lire Chat ID": { "main": [[
+      { "node": "Alerter Telegram", "type": "main", "index": 0 },
+      { "node": "Preparer Ligne Erreur", "type": "main", "index": 0 }
+    ]] },
+    "Preparer Ligne Erreur": { "main": [[{ "node": "Logger Erreur", "type": "main", "index": 0 }]] }
   },
   "settings": { "executionOrder": "v1" }
 }

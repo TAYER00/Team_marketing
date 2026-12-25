@@ -14,7 +14,7 @@
 - [x] Chaque workflow 01-10 a été testé avec des fixtures (`/tests/fixtures/*.json`) avant d'être considéré terminé — voir `TEST_REPORT.md`.
 - [x] **Aucun envoi réel (email, publication) pendant les tests.** `TEAM_DRY_RUN=true` a été maintenu pendant toute la phase de test ; le test « approuver » de 08 confirme qu'il écrit dans le journal (`publie_dry_run`) au lieu d'appeler Facebook Graph API.
 - [x] Le seul test externe réellement exécuté est l'écriture dans **la base de données du projet** (`Team_AI_Database`, `Team_Config`) — explicitement hors du périmètre « action externe irréversible » de la contrainte n°3 (c'est la mémoire partagée du système, pas une publication).
-- [⚠️] Le test réel de l'envoi Telegram (07) n'a pas pu être exécuté — bloqué sur une action utilisateur (configurer `TEAM_TELEGRAM_CHAT_ID`). Documenté dans `TEST_REPORT.md`, pas déclaré « terminé » pour cette partie précise.
+- [x] Le test réel de l'envoi Telegram (07) a été exécuté avec succès : message envoyé, réponse humaine reçue et correctement interprétée (`decision_humaine=approuver` + commentaire). Nécessitait de résoudre un blocage d'infrastructure (n8n sans URL publique) via un tunnel ngrok — voir `README.md` et `TEST_REPORT.md`.
 
 ## 4. Sécurité — approbation humaine (contrainte n°4)
 - [x] `Team_Validation_08` n'exécute jamais `Publier Facebook` (action irréversible) sans être passé par `decision_humaine=approuver`, elle-même produite uniquement par `Team_Approbation_07` (humain réel sur Telegram).

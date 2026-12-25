@@ -40,7 +40,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  ton_de_marque: body.ton_de_marque || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  tentative_raffinage: body.tentative_raffinage !== undefined ? body.tentative_raffinage : null,\n  tentative: 1\n} }];"
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  ton_de_marque: body.ton_de_marque || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  image_url: body.image_url || '',\n  tentative_raffinage: body.tentative_raffinage !== undefined ? body.tentative_raffinage : null,\n  tentative: 1\n} }];"
       }
     },
     {
@@ -137,7 +137,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const out = $json.output || {};\nconst s = out.scores || {};\nconst keys = ['clarte','preuve','accroche','cta','coherence'];\nconst vals = keys.map(k => Number(s[k]));\nconst valide = vals.every(v => Number.isFinite(v) && v >= 0 && v <= 10) && typeof out.justification === 'string' && out.justification.length > 0;\nconst score_global = valide ? Math.round((vals.reduce((a,b)=>a+b,0)/vals.length) * 10) / 10 : 0;\nconst seuil = parseFloat($('Lire Seuil').item.json.config_value) || 8;\nconst decision = !valide ? 'invalide' : (score_global >= seuil ? 'valider' : 'corriger');\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  client: n.client,\n  type_contenu: n.type_contenu,\n  canal: n.canal,\n  ton_de_marque: n.ton_de_marque,\n  texte: n.texte,\n  tentative_raffinage: n.tentative_raffinage,\n  scores: s,\n  score_global,\n  seuil,\n  decision,\n  justification: out.justification || '',\n  json_valide: valide,\n  tentative: n.tentative\n} }];"
+        "jsCode": "const out = $json.output || {};\nconst s = out.scores || {};\nconst keys = ['clarte','preuve','accroche','cta','coherence'];\nconst vals = keys.map(k => Number(s[k]));\nconst valide = vals.every(v => Number.isFinite(v) && v >= 0 && v <= 10) && typeof out.justification === 'string' && out.justification.length > 0;\nconst score_global = valide ? Math.round((vals.reduce((a,b)=>a+b,0)/vals.length) * 10) / 10 : 0;\nconst seuil = parseFloat($('Lire Seuil').item.json.config_value) || 8;\nconst decision = !valide ? 'invalide' : (score_global >= seuil ? 'valider' : 'corriger');\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  client: n.client,\n  type_contenu: n.type_contenu,\n  canal: n.canal,\n  ton_de_marque: n.ton_de_marque,\n  texte: n.texte,\n  image_url: n.image_url,\n  tentative_raffinage: n.tentative_raffinage,\n  scores: s,\n  score_global,\n  seuil,\n  decision,\n  justification: out.justification || '',\n  json_valide: valide,\n  tentative: n.tentative\n} }];"
       }
     },
     {
@@ -478,6 +478,12 @@
               "type": "number"
             },
             {
+              "id": "sc7",
+              "name": "image_url",
+              "value": "={{ $('Calculer Decision').item.json.image_url }}",
+              "type": "string"
+            },
+            {
               "id": "s2",
               "name": "scores",
               "value": "={{ $('Calculer Decision').item.json.scores }}",
@@ -567,6 +573,12 @@
               "name": "tentative_raffinage",
               "value": "={{ $('Calculer Decision').item.json.tentative_raffinage }}",
               "type": "number"
+            },
+            {
+              "id": "ec7",
+              "name": "image_url",
+              "value": "={{ $('Calculer Decision').item.json.image_url }}",
+              "type": "string"
             },
             {
               "id": "e2",

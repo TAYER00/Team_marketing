@@ -40,7 +40,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  ton_de_marque: body.ton_de_marque || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  tentative_raffinage: 1\n} }];"
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  ton_de_marque: body.ton_de_marque || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  image_url: body.image_url || '',\n  tentative_raffinage: 1\n} }];"
       }
     },
     {
@@ -69,6 +69,7 @@
             "ton_de_marque": "={{ $json.ton_de_marque }}",
             "type_contenu": "={{ $json.type_contenu }}",
             "canal": "={{ $json.canal }}",
+            "image_url": "={{ $json.image_url }}",
             "tentative_raffinage": "={{ $json.tentative_raffinage }}"
           },
           "matchingColumns": [],
@@ -277,6 +278,12 @@
               "type": "string"
             },
             {
+              "id": "b8",
+              "name": "image_url",
+              "value": "={{ $('Appeler Critique').item.json.image_url }}",
+              "type": "string"
+            },
+            {
               "id": "b7",
               "name": "tentative_raffinage",
               "value": "={{ $('Appeler Critique').item.json.tentative_raffinage + 1 }}",
@@ -300,7 +307,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const v = $json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v4_raffine',\n  type_contenu: v.type_contenu,\n  texte: v.texte,\n  statut: 'valide',\n  score: v.score_global,\n  canal: v.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const v = $json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v4_raffine',\n  type_contenu: v.type_contenu,\n  texte: v.texte,\n  statut: 'valide',\n  score: v.score_global,\n  canal: v.canal,\n  image_url: v.image_url || '',\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -382,6 +389,12 @@
               "name": "decision",
               "value": "valide",
               "type": "string"
+            },
+            {
+              "id": "sv6",
+              "name": "image_url",
+              "value": "={{ $('Appeler Critique').item.json.image_url }}",
+              "type": "string"
             }
           ]
         },
@@ -401,7 +414,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const v = $json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v4_raffine_echec',\n  type_contenu: v.type_contenu,\n  texte: v.texte,\n  statut: 'escalade_humaine',\n  score: v.score_global,\n  canal: v.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const v = $json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v4_raffine_echec',\n  type_contenu: v.type_contenu,\n  texte: v.texte,\n  statut: 'escalade_humaine',\n  score: v.score_global,\n  canal: v.canal,\n  image_url: v.image_url || '',\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -476,6 +489,12 @@
               "id": "eh4",
               "name": "decision",
               "value": "escalade_humaine",
+              "type": "string"
+            },
+            {
+              "id": "eh5",
+              "name": "image_url",
+              "value": "={{ $json.image_url }}",
               "type": "string"
             }
           ]

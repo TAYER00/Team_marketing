@@ -40,7 +40,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  decision_humaine: body.decision_humaine || 'rejeter',\n  commentaire: body.commentaire || ''\n} }];"
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nreturn [{ json: {\n  run_id: body.run_id || ('test-' + Date.now()),\n  client: body.client || '',\n  texte: body.texte || '',\n  type_contenu: body.type_contenu || '',\n  canal: body.canal || '',\n  image_url: body.image_url || '',\n  decision_humaine: body.decision_humaine || 'rejeter',\n  commentaire: body.commentaire || ''\n} }];"
       }
     },
     {
@@ -180,7 +180,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_publie_dry_run',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'publie_dry_run',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_publie_dry_run',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'publie_dry_run',\n  score: '',\n  canal: n.canal,\n  image_url: n.image_url || '',\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -297,7 +297,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_publie',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'publie',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_publie',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'publie',\n  score: '',\n  canal: n.canal,\n  image_url: n.image_url || '',\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -380,7 +380,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_rejete',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'rejete',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_rejete',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'rejete',\n  score: '',\n  canal: n.canal,\n  image_url: n.image_url || '',\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -463,7 +463,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_modification_demandee',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'modification_demandee',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: n.run_id,\n  version: 'v5_modification_demandee',\n  type_contenu: n.type_contenu,\n  texte: n.texte,\n  statut: 'modification_demandee',\n  score: '',\n  canal: n.canal,\n  image_url: n.image_url || '',\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -538,6 +538,12 @@
               "id": "m4",
               "name": "texte",
               "value": "={{ $('Normaliser Entree').item.json.texte }}",
+              "type": "string"
+            },
+            {
+              "id": "m5",
+              "name": "image_url",
+              "value": "={{ $('Normaliser Entree').item.json.image_url }}",
               "type": "string"
             }
           ]

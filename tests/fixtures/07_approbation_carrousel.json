@@ -1,0 +1,13 @@
+{
+  "run_id": "test-07-carrousel-multi-image",
+  "client": "DermaPure Parapharmacie",
+  "texte": "Slide 1: Resume slide 1.\n\nSlide 2: Resume slide 2.\n\nSlide 3: Resume slide 3.",
+  "type_contenu": "post",
+  "canal": "Instagram",
+  "score_global": 8.3,
+  "image_urls": [
+    "https://res.cloudinary.com/jfs3bglh/image/upload/v1798202413/team-ai-contenus/tx9tfkyq1vu6omvzbosl.jpg",
+    "https://res.cloudinary.com/jfs3bglh/image/upload/v1798200166/team-ai-contenus/in26pwllrrsfeysyriti.jpg",
+    "https://res.cloudinary.com/jfs3bglh/image/upload/v1798197150/team-ai-contenus/mxlwafhpchzkgofvcf21.jpg"
+  ]
+}

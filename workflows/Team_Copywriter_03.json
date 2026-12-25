@@ -75,7 +75,7 @@
       ],
       "parameters": {
         "schemaType": "fromJson",
-        "jsonSchemaExample": "{ \"accroche\": \"...\", \"corps\": \"...\", \"cta\": \"...\", \"variantes\": [\"...\", \"...\"] }"
+        "jsonSchemaExample": "{ \"accroche\": \"...\", \"corps\": \"...\", \"cta\": \"...\", \"variantes\": [\"...\", \"...\"], \"hashtags\": [\"#...\", \"#...\"], \"mots_cles_seo\": [\"...\", \"...\"], \"suggestions_diffusion\": [\"...\", \"...\"] }"
       }
     },
     {
@@ -89,10 +89,10 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\nBrief: ' + $('Normaliser Entree').item.json.brief + '\\n\\nPositionnement: ' + $('Normaliser Entree').item.json.positionnement + '\\nAvatar: ' + $('Normaliser Entree').item.json.avatar + '\\nAngles disponibles: ' + $('Normaliser Entree').item.json.angles.join(', ') + '\\nTon de marque: ' + $('Normaliser Entree').item.json.ton_de_marque }}",
+        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\nCanal cible: ' + $('Normaliser Entree').item.json.canal + '\\nBrief: ' + $('Normaliser Entree').item.json.brief + '\\n\\nPositionnement: ' + $('Normaliser Entree').item.json.positionnement + '\\nAvatar: ' + $('Normaliser Entree').item.json.avatar + '\\nAngles disponibles: ' + $('Normaliser Entree').item.json.angles.join(', ') + '\\nTon de marque: ' + $('Normaliser Entree').item.json.ton_de_marque }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "Tu es l'agent Copywriter d'une equipe marketing IA pour des PME et independants francophones.\n\nA partir de la strategie definie (positionnement, avatar, angles, ton de marque) et du brief (type de contenu demande), redige un premier jet :\n- accroche : la phrase d'ouverture qui capte l'attention\n- corps : le texte principal, coherent avec l'angle choisi et le ton de marque\n- cta : l'appel a l'action final\n- variantes : 2 formulations alternatives de l'accroche\n\nRegles : choisis UN angle parmi ceux fournis, le plus pertinent pour le type de contenu demande, et reste coherent avec cet angle. Respecte strictement le ton de marque fourni. Pas de promesses non verifiables, pas de fausse urgence artificielle. Reponds uniquement selon le schema JSON demande."
+          "systemMessage": "Tu es l'agent Copywriter d'une equipe marketing IA pour des PME et independants francophones. Objectif : ecrire du contenu style UGC (User Generated Content) qui donne l'impression d'etre partage par une vraie personne, pas par une marque - pour capter l'attention dans un feed ou tout le monde scrolle vite.\n\nA partir de la strategie definie (positionnement, avatar, angles, ton de marque) et du brief (type de contenu demande, canal cible), redige un premier jet :\n- accroche : la phrase d'ouverture qui arrete le scroll des les 3 premiers mots. Utilise des codes UGC : \"POV:\", confession directe, question qui pointe du doigt un vecu precis, statement contre-intuitif, \"personne ne m'avait dit que...\". Jamais une accroche publicitaire generique.\n- corps : le texte principal, ecrit comme on parle a une amie - phrases courtes, langage parle, emotion vecue, du storytelling concret (ce qui s'est passe, ce que j'ai ressenti) plutot que des arguments produit listes. Coherent avec l'angle choisi et le ton de marque.\n- cta : l'appel a l'action final, naturel et humain (pas \"achetez maintenant\" robotique - plutot une recommandation sincere, une invitation curieuse)\n- variantes : 2 formulations alternatives de l'accroche, toujours dans l'esprit UGC\n- hashtags : 8 a 15 hashtags pertinents pour la visibilite sur le canal cible (melange niche precise + plus populaires), format #motcle sans espace ni accent, adaptes a la niche reelle (pas de hashtags generiques deconnectes type #love #instagood)\n- mots_cles_seo : 3 a 6 mots-cles/expressions (sans #) que le client cible taperait pour trouver ce produit/service\n- suggestions_diffusion : 2 a 4 TYPES de communautes ou partager ce contenu manuellement (ex. \"groupes Facebook de PME locales\") - jamais de nom propre de page/groupe/personne, jamais de @mention (risque de spam/ban si on tague des comptes non consentants)\n\nRegles : choisis UN angle parmi ceux fournis, le plus pertinent pour le type de contenu demande, et reste coherent avec cet angle. Respecte strictement le ton de marque fourni. Pas de promesses non verifiables, pas de fausse urgence artificielle. Reponds uniquement selon le schema JSON demande."
         }
       }
     },
@@ -108,7 +108,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['accroche'] === 'string' && out['accroche'].length > 0) && (typeof out['corps'] === 'string' && out['corps'].length > 0) && (typeof out['cta'] === 'string' && out['cta'].length > 0) && Array.isArray(out['variantes']);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  accroche: out['accroche'] || '',\n  corps: out['corps'] || '',\n  cta: out['cta'] || '',\n  variantes: out['variantes'] || [],\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
+        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['accroche'] === 'string' && out['accroche'].length > 0) && (typeof out['corps'] === 'string' && out['corps'].length > 0) && (typeof out['cta'] === 'string' && out['cta'].length > 0) && Array.isArray(out['variantes']);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  accroche: out['accroche'] || '',\n  corps: out['corps'] || '',\n  cta: out['cta'] || '',\n  variantes: out['variantes'] || [],\n  hashtags: Array.isArray(out['hashtags']) ? out['hashtags'] : [],\n  mots_cles_seo: Array.isArray(out['mots_cles_seo']) ? out['mots_cles_seo'] : [],\n  suggestions_diffusion: Array.isArray(out['suggestions_diffusion']) ? out['suggestions_diffusion'] : [],\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
       }
     },
     {
@@ -273,7 +273,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v1_copywriter',\n  type_contenu: n.type_contenu,\n  texte: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  statut: 'brouillon',\n  score: '',\n  canal: n.canal,\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v1_copywriter',\n  type_contenu: n.type_contenu,\n  texte: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  statut: 'brouillon',\n  score: '',\n  canal: n.canal,\n  hashtags: (v.hashtags || []).join(' '),\n  mots_cles_seo: (v.mots_cles_seo || []).join(', '),\n  suggestions_diffusion: (v.suggestions_diffusion || []).join(' | '),\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -461,6 +461,24 @@
               "type": "array"
             },
             {
+              "id": "s_hashtags",
+              "name": "hashtags",
+              "value": "={{ $('Verifier JSON').item.json.hashtags }}",
+              "type": "array"
+            },
+            {
+              "id": "s_mots_cles",
+              "name": "mots_cles_seo",
+              "value": "={{ $('Verifier JSON').item.json.mots_cles_seo }}",
+              "type": "array"
+            },
+            {
+              "id": "s_diffusion",
+              "name": "suggestions_diffusion",
+              "value": "={{ $('Verifier JSON').item.json.suggestions_diffusion }}",
+              "type": "array"
+            },
+            {
               "id": "s_jv",
               "name": "json_valide",
               "value": "={{ true }}",
@@ -518,6 +536,24 @@
             {
               "id": "e_variantes",
               "name": "variantes",
+              "value": "=[]",
+              "type": "array"
+            },
+            {
+              "id": "e_hashtags",
+              "name": "hashtags",
+              "value": "=[]",
+              "type": "array"
+            },
+            {
+              "id": "e_mots_cles",
+              "name": "mots_cles_seo",
+              "value": "=[]",
+              "type": "array"
+            },
+            {
+              "id": "e_diffusion",
+              "name": "suggestions_diffusion",
               "value": "=[]",
               "type": "array"
             },
