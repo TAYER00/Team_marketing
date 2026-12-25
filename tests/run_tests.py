@@ -95,6 +95,7 @@ def test_04(only):
     check("04 nominal - texte_final present", bool(r.get("texte_final")))
     check("04 nominal - image_url generee et hebergee", bool(r.get("image_url")) and r.get("image_url", "").startswith("http"))
     check("04 nominal - hashtags integres dans texte_final", "#modemarocaine" in r.get("texte_final", ""))
+    check("04 nominal - texte_image_overlay present", bool(r.get("texte_image_overlay")))
 
 
 def test_05(only):

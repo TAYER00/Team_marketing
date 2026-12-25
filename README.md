@@ -44,11 +44,13 @@ Chaque workflow 01-09 a **deux déclencheurs** : `Declencheur Production` (`Exec
 
 ### Génération d'image (ajoutée à 04)
 
-`Team_Narrateur_04` produit désormais un champ `direction_visuelle` (description de l'image) en plus du texte, génère l'image via Gemini (`gemini-3.1-flash-image-preview`), puis :
+`Team_Narrateur_04` produit désormais un champ `direction_visuelle` (description de l'image) et `texte_image_overlay` (texte court incrusté sur l'image, style caption UGC) en plus du texte, génère l'image via Gemini (`gemini-3.1-flash-image-preview`), puis :
 1. **L'enregistre localement** sur disque (`C:\Users\USER\Downloads\sageX3_Api\TEAM_AI\contenue\`, nommé `<client>_<run_id>.png`) — ce chemin doit faire partie de la variable d'environnement `N8N_RESTRICT_FILE_ACCESS_TO` de cette instance n8n (voir note tunnel ci-dessous, même contrainte).
 2. **L'héberge sur Cloudinary** (dossier `team-ai-contenus`) pour obtenir une URL publique (`image_url`).
 
 `image_url` est ensuite propagée à travers tout le reste du pipeline (05 → 06 → 07 → 08) jusqu'au journal `Contenus`. Le workflow 07 envoie la photo sur Telegram avant de demander l'approbation, pour que l'humain voie le visuel avant de valider. La copie locale sert de sauvegarde/archive ; toute publication réelle (Instagram/Facebook) continue d'utiliser `image_url` (URL publique requise par leurs API).
+
+**Texte incrusté sur l'image** : contrairement à la version précédente (qui interdisait tout texte sur l'image), le prompt de génération demande désormais d'incruster `texte_image_overlay` (3-8 mots max, fourni par le Narrateur) en caption bold blanche style UGC Instagram/TikTok. ⚠️ Les modèles de génération d'image reproduisent parfois mal du texte (fautes, lettres déformées) — c'est volontairement court pour limiter le risque, et l'approbation humaine (07, qui affiche la photo) reste le filet de sécurité avant publication.
 
 ### Ciblage / visibilité sociale (ajouté à 03 → propagé à 04)
 
