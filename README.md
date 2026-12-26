@@ -1,3 +1,7 @@
+
+Oui — le workflow est complet de bout en bout (brief client → recherche → stratégie → copywriting → image/hook → critique/raffinage → approbation humaine → publication), et oui, il manque l'intégration réelle Instagram (carrousel natif via Graph API) — seul un post Facebook texte simple existe actuellement, pas de token/credential Instagram configuré
+
+
 # Team_AI — Équipe d'agents IA marketing (n8n)
 
 Prototype fonctionnel d'une équipe d'agents IA orchestrée par n8n, pour produire du contenu marketing (posts, emails, scripts, fiches) et qualifier des leads, pour des PME/indépendants francophones. Pipeline complet : cadrage → recherche → stratégie → copywriting → storytelling → critique/correction (boucle) → approbation humaine (Telegram) → validation/publication (dry-run par défaut) → analyse des angles gagnants. Erreurs journalisées et alertées globalement.
