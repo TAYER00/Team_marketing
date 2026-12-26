@@ -75,7 +75,7 @@
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
     { "id": "c3", "name": "Construire Texte Brut Slide", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [1580,0],
       "parameters": { "mode": "runOnceForAllItems", "language": "javaScript",
-        "jsCode": "const v = $json;\nconst state = $('Point Boucle Carrousel').item.json;\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  ton_de_marque: state.ton_de_marque,\n  texte_brut: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  hashtags: v.hashtags || [],\n  mots_cles_seo: v.mots_cles_seo || [],\n  suggestions_diffusion: v.suggestions_diffusion || [],\n  is_test: state.is_test\n} }];" } },
+        "jsCode": "const v = $json;\nconst state = $('Point Boucle Carrousel').item.json;\nreturn [{ json: {\n  run_id: state.run_id,\n  client: state.client,\n  type_contenu: state.type_contenu,\n  canal: state.canal,\n  ton_de_marque: state.ton_de_marque,\n  texte_brut: v.accroche + '\\n\\n' + v.corps + '\\n\\n' + v.cta,\n  hook_principal: v.hook_principal || '',\n  hashtags: v.hashtags || [],\n  mots_cles_seo: v.mots_cles_seo || [],\n  suggestions_diffusion: v.suggestions_diffusion || [],\n  is_test: state.is_test,\n  slide_index: state.slide_index\n} }];" } },
     { "id": "c4", "name": "Appeler Narrateur Slide", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.2, "position": [1800,0],
       "parameters": { "source": "database",
         "workflowId": { "__rl": true, "mode": "id", "value": "AC7stOS9R6Dz7G8I", "cachedResultName": "Team_Narrateur_04" },
@@ -83,7 +83,8 @@
           "run_id": "={{ $json.run_id }}", "client": "={{ $json.client }}",
           "type_contenu": "={{ $json.type_contenu }}", "canal": "={{ $json.canal }}",
           "texte_brut": "={{ $json.texte_brut }}", "hashtags": "={{ $json.hashtags }}",
-          "is_test": "={{ $json.is_test }}"
+          "hook_principal": "={{ $json.hook_principal }}",
+          "is_test": "={{ $json.is_test }}", "slide_index": "={{ $json.slide_index }}"
         }, "matchingColumns": [], "schema": [] }, "options": {} } },
     { "id": "c5", "name": "Preparer Entree Raffineur Slide", "type": "n8n-nodes-base.set", "typeVersion": 3.5, "position": [2020,0],
       "parameters": { "mode": "manual", "assignments": { "assignments": [

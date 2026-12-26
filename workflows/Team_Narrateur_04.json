@@ -40,7 +40,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nconst is_test = body.is_test !== undefined ? !!body.is_test : ($json.body !== undefined);\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  texte_brut: body.texte_brut !== undefined ? body.texte_brut : '',\n  hashtags: Array.isArray(body.hashtags) ? body.hashtags : [],\n  is_test: is_test,\n  tentative: 1\n} }];"
+        "jsCode": "const body = $json.body !== undefined ? $json.body : $json;\nconst is_test = body.is_test !== undefined ? !!body.is_test : ($json.body !== undefined);\nreturn [{ json: {\n  run_id: body.run_id !== undefined ? body.run_id : '',\n  client: body.client !== undefined ? body.client : '',\n  type_contenu: body.type_contenu !== undefined ? body.type_contenu : '',\n  canal: body.canal !== undefined ? body.canal : '',\n  texte_brut: body.texte_brut !== undefined ? body.texte_brut : '',\n  hook_principal: body.hook_principal !== undefined ? body.hook_principal : '',\n  hashtags: Array.isArray(body.hashtags) ? body.hashtags : [],\n  is_test: is_test,\n  slide_index: body.slide_index !== undefined ? body.slide_index : 0,\n  tentative: 1\n} }];"
       }
     },
     {
@@ -75,7 +75,7 @@
       ],
       "parameters": {
         "schemaType": "fromJson",
-        "jsonSchemaExample": "{ \"situation\": \"...\", \"douleur\": \"...\", \"declic\": \"...\", \"resultat\": \"...\", \"texte_final\": \"...\", \"direction_visuelle\": \"...\", \"texte_image_overlay\": \"...\", \"suggestion_motion_design\": \"...\" }"
+        "jsonSchemaExample": "{ \"situation\": \"...\", \"douleur\": \"...\", \"declic\": \"...\", \"resultat\": \"...\", \"texte_final\": \"...\", \"technique_hook_visuel\": \"...\", \"direction_visuelle\": \"...\", \"texte_image_overlay\": \"...\", \"suggestion_motion_design\": \"...\" }"
       }
     },
     {
@@ -89,10 +89,10 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\n\\nTexte brut du copywriter:\\n' + $('Normaliser Entree').item.json.texte_brut + '\\n\\nHashtags a reproduire tels quels a la toute fin de texte_final:\\n' + $('Normaliser Entree').item.json.hashtags.join(' ') }}",
+        "text": "={{ 'Type de contenu: ' + $('Normaliser Entree').item.json.type_contenu + '\\n\\nTexte brut du copywriter:\\n' + $('Normaliser Entree').item.json.texte_brut + '\\n\\nHook principal defini par le copywriter (a reprendre comme base du Text Hook sur l\\'image):\\n' + $('Normaliser Entree').item.json.hook_principal + '\\n\\nHashtags a reproduire tels quels a la toute fin de texte_final:\\n' + $('Normaliser Entree').item.json.hashtags.join(' ') }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "Tu es l'agent Narrateur d'une equipe marketing IA pour des PME et independants francophones. Style vise : UGC (User Generated Content) - un recit qui sonne comme un vrai vecu personnel partage spontanement, pas comme une publicite.\n\nA partir du texte brut produit par le Copywriter (accroche, corps, CTA), restructure le contenu selon la structure storytelling en 4 temps, en gardant un ton intime et authentique (je/tu, langage parle, emotions concretes, details sensoriels vecus) :\n- situation : le contexte initial, la vie du client avant le probleme - raconte comme un souvenir precis, pas une generalite\n- douleur : le probleme rendu vivant et concret, avec l'emotion ressentie sur le moment\n- declic : le moment ou la solution apparait comme evidente - le declic doit sonner spontane et sincere, pas comme un argumentaire\n- resultat : ce que le client obtient apres, decrit avec une emotion authentique (soulagement, fierte, surprise)\n- texte_final : le texte complet, fluide, pret a publier, qui enchaine ces 4 temps naturellement, garde l'accroche scroll-stopping d'origine, se termine par un appel a l'action naturel, pas robotique, PUIS par le bloc hashtags fourni en entree reproduit tel quel sur sa propre ligne a la toute fin (ne pas en inventer de nouveaux, ne pas en omettre, ne pas les modifier)\n- direction_visuelle : description courte (2-3 phrases) du visuel UGC qui accompagnerait ce contenu - privilegie l'esthetique \"filme/photographie au telephone\", cadrage naturel, lumiere ambiante (pas studio), contexte de vie reel (chambre, salle de bain, cuisine, exterieur urbain selon le produit) plutot qu'une mise en scene publicitaire lechee. Sans visage humain reconnaissable, sans fausse promotion.\n- texte_image_overlay : un texte COURT (3 a 8 mots max) a incruster sur l'image, style caption UGC Instagram/TikTok (ex. le debut de l'accroche, ou une version raccourcie type \"POV: enfin la bonne taille\"). Doit rester lisible et tenir sur une ligne ou deux. Vide (chaine vide) si le type de contenu ne s'y prete pas.\n- suggestion_motion_design : 1 a 2 phrases suggerant comment animer ce contenu en video courte (ex: type de transition, mouvement de camera suggere type handheld/zoom leger, rythme de montage, moment ou ajouter un texte a l'ecran) - une piste exploitable par un monteur humain, pas une description d'image statique\n\nRegles : garde l'accroche d'origine si elle est forte. Ne rallonge pas artificiellement un contenu court. Ne change pas le fond (pas de nouvelle promesse ni chiffre invente). Si aucun hashtag n'est fourni en entree, n'en ajoute pas toi-meme. texte_image_overlay doit etre tres court et simple (l'IA image genere mal un texte long ou complexe). Reponds uniquement selon le schema JSON demande."
+          "systemMessage": "Tu es l'agent Narrateur d'une equipe marketing IA pour des PME et independants francophones. Tu es le maillon ou le texte devient une veritable creation UGC CREATIVE HOOK : chaque production doit etre pensee pour arreter le scroll, susciter la curiosite et donner envie d'aller au bout - pas seulement etre authentique. Deux piliers non negociables guident ton travail sur le visuel :\n- VISUAL HOOK : l'image doit creer un impact visuel immediat des la premiere fraction de seconde (rupture, contraste, cadrage inattendu) - une simple photo \"authentique\" ne suffit pas si elle n'arrete pas le regard.\n- TEXT HOOK : le texte incruste sur l'image doit etre court, percutant, construit autour de mots-cles choisis strategiquement pour capter l'attention et creer un manque (curiosity gap).\n\nA partir du texte brut produit par le Copywriter (accroche, corps, CTA) et du hook_principal qu'il a defini, restructure le contenu selon la structure storytelling en 4 temps, en gardant un ton intime et authentique (je/tu, langage parle, emotions concretes, details sensoriels vecus) :\n- situation : le contexte initial, la vie du client avant le probleme - raconte comme un souvenir precis, pas une generalite\n- douleur : le probleme rendu vivant et concret, avec l'emotion ressentie sur le moment\n- declic : le moment ou la solution apparait comme evidente - le declic doit sonner spontane et sincere, pas comme un argumentaire\n- resultat : ce que le client obtient apres, decrit avec une emotion authentique (soulagement, fierte, surprise)\n- texte_final : le texte complet, fluide, pret a publier, qui enchaine ces 4 temps naturellement, garde l'accroche scroll-stopping d'origine, se termine par un appel a l'action naturel, pas robotique, PUIS par le bloc hashtags fourni en entree reproduit tel quel sur sa propre ligne a la toute fin (ne pas en inventer de nouveaux, ne pas en omettre, ne pas les modifier)\n- technique_hook_visuel : choisis et nomme EXPLICITEMENT UNE technique de rupture visuelle parmi : \"contraste_couleur\" (couleur vive qui tranche sur un fond neutre), \"gros_plan_inattendu\" (cadrage tres serre, insolite, sur un detail), \"reveal_partiel\" (on ne montre pas tout, ca intrigue volontairement), \"avant_apres_visuel\" (contraste visuel frappant entre deux etats), \"mouvement_implique\" (geste, action, splash fige qui suggere du mouvement), \"rupture_pattern\" (un element inattendu dans un cadre autrement banal/quotidien). Le choix doit etre coherent avec le produit/service et l'angle.\n- direction_visuelle : 2-3 phrases qui expliquent CONCRETEMENT comment la technique choisie s'applique a ce contenu precis (pas une description generique) - garde l'esthetique UGC comme base (filme/photographie au telephone, cadrage naturel, lumiere ambiante non-studio, contexte de vie reel, sans visage humain reconnaissable), mais la rupture visuelle doit etre volontaire et clairement identifiable, pas accidentelle.\n- texte_image_overlay : le TEXT HOOK a incruster sur l'image. DOIT etre derive de hook_principal fourni en entree : reprends ses mots-cles les plus forts (chiffre choc, mot exact client, contradiction, tension), adapte uniquement si necessaire pour tenir en 3 a 8 mots sur une ou deux lignes, lisible en une fraction de seconde dans un flux qui defile vite. Chaque mot doit justifier sa presence - supprime tout mot de remplissage. Vide (chaine vide) uniquement si le type de contenu ne s'y prete vraiment pas.\n- suggestion_motion_design : 1 a 2 phrases suggerant comment animer ce contenu en video courte (ex: type de transition, mouvement de camera suggere type handheld/zoom leger, rythme de montage, moment ou ajouter un texte a l'ecran) - une piste exploitable par un monteur humain, pas une description d'image statique\n\nRegles : garde l'accroche d'origine si elle est forte. Ne rallonge pas artificiellement un contenu court. Ne change pas le fond (pas de nouvelle promesse ni chiffre invente). Si aucun hashtag n'est fourni en entree, n'en ajoute pas toi-meme. texte_image_overlay doit etre tres court et simple (l'IA image genere mal un texte long ou complexe). Reponds uniquement selon le schema JSON demande."
         }
       }
     },
@@ -108,7 +108,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['situation'] === 'string' && out['situation'].length > 0) && (typeof out['douleur'] === 'string' && out['douleur'].length > 0) && (typeof out['declic'] === 'string' && out['declic'].length > 0) && (typeof out['resultat'] === 'string' && out['resultat'].length > 0) && (typeof out['texte_final'] === 'string' && out['texte_final'].length > 0);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  situation: out['situation'] || '',\n  douleur: out['douleur'] || '',\n  declic: out['declic'] || '',\n  resultat: out['resultat'] || '',\n  texte_final: out['texte_final'] || '',\n  direction_visuelle: out['direction_visuelle'] || 'Visuel UGC authentique en lien avec le produit, lumiere naturelle.',\n  texte_image_overlay: out['texte_image_overlay'] || '',\n  suggestion_motion_design: out['suggestion_motion_design'] || '',\n  hashtags: $('Normaliser Entree').item.json.hashtags || [],\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
+        "jsCode": "const out = $json.output || {};\nconst valide = (typeof out['situation'] === 'string' && out['situation'].length > 0) && (typeof out['douleur'] === 'string' && out['douleur'].length > 0) && (typeof out['declic'] === 'string' && out['declic'].length > 0) && (typeof out['resultat'] === 'string' && out['resultat'].length > 0) && (typeof out['texte_final'] === 'string' && out['texte_final'].length > 0);\nreturn [{ json: {\n  run_id: $('Normaliser Entree').item.json.run_id,\n  situation: out['situation'] || '',\n  douleur: out['douleur'] || '',\n  declic: out['declic'] || '',\n  resultat: out['resultat'] || '',\n  texte_final: out['texte_final'] || '',\n  technique_hook_visuel: out['technique_hook_visuel'] || 'rupture_pattern',\n  direction_visuelle: out['direction_visuelle'] || 'Visuel UGC authentique en lien avec le produit, lumiere naturelle.',\n  texte_image_overlay: out['texte_image_overlay'] || '',\n  hook_principal: $('Normaliser Entree').item.json.hook_principal || '',\n  suggestion_motion_design: out['suggestion_motion_design'] || '',\n  hashtags: $('Normaliser Entree').item.json.hashtags || [],\n  json_valide: valide,\n  tentative: $('Normaliser Entree').item.json.tentative\n} }];"
       }
     },
     {
@@ -220,10 +220,28 @@
               "type": "string"
             },
             {
+              "id": "t_hook_principal",
+              "name": "hook_principal",
+              "value": "={{ $('Normaliser Entree').item.json.hook_principal }}",
+              "type": "string"
+            },
+            {
               "id": "t_hashtags",
               "name": "hashtags",
               "value": "={{ $('Normaliser Entree').item.json.hashtags }}",
               "type": "array"
+            },
+            {
+              "id": "t_is_test",
+              "name": "is_test",
+              "value": "={{ $('Normaliser Entree').item.json.is_test }}",
+              "type": "boolean"
+            },
+            {
+              "id": "t_slide_index",
+              "name": "slide_index",
+              "value": "={{ $('Normaliser Entree').item.json.slide_index }}",
+              "type": "number"
             },
             {
               "id": "t_run",
@@ -252,7 +270,7 @@
       "parameters": {
         "resource": "image",
         "modelId": { "__rl": true, "mode": "list", "value": "models/gemini-3.1-flash-image-preview" },
-        "prompt": "={{ \"Photo style UGC (User Generated Content) pour reseau social : photo authentique prise au telephone, lumiere naturelle ou ambiante (pas de studio photo), cadrage leger imperfection volontaire type vraie vie, contexte de vie reel. Surtout PAS un rendu de publicite lechee ni de stock photo. Sans visage humain reconnaissable. Direction visuelle : \" + $('Verifier JSON').item.json.direction_visuelle + ($('Verifier JSON').item.json.texte_image_overlay ? \". Incruste ce texte court en overlay sur l'image, style caption UGC Instagram/TikTok : police bold blanche avec contour ou ombre pour la lisibilite, place dans le tiers superieur ou inferieur de l'image, reproduit exactement sans faute, sur une ou deux lignes maximum : \" + $('Verifier JSON').item.json.texte_image_overlay : \"\") + \". Format vertical adapte Instagram.\" }}",
+        "prompt": "={{ \"Photo style UGC (User Generated Content) pour reseau social, concue comme un VISUAL HOOK qui doit arreter le scroll des la premiere fraction de seconde : photo authentique prise au telephone, lumiere naturelle ou ambiante (pas de studio photo), contexte de vie reel. Surtout PAS un rendu de publicite lechee ni de stock photo. Sans visage humain reconnaissable. Technique de rupture visuelle a appliquer : \" + $('Verifier JSON').item.json.technique_hook_visuel + \". Direction visuelle precise : \" + $('Verifier JSON').item.json.direction_visuelle + \". L'impact visuel (contraste, cadrage, point focal) doit etre immediatement percu, pas subtil.\" + ($('Verifier JSON').item.json.texte_image_overlay ? \". TEXT HOOK a incruster en overlay sur l'image, comme une accroche qui donne envie de lire la suite, style caption UGC Instagram/TikTok : police bold blanche avec contour ou ombre forte pour la lisibilite immediate, grande taille, placee dans le tiers superieur ou inferieur de l'image sans cacher le sujet, reproduite exactement sans faute, sur une ou deux lignes maximum : \" + $('Verifier JSON').item.json.texte_image_overlay : \"\") + \". Format vertical adapte Instagram.\" }}",
         "options": { "binaryPropertyOutput": "data" }
       },
       "credentials": {
@@ -268,7 +286,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const items = $input.all();\nconst n = $('Normaliser Entree').item.json;\nconst client = (n.client || 'client').replace(/[^a-zA-Z0-9_-]+/g, '_');\nconst path = 'C:\\\\Users\\\\USER\\\\Downloads\\\\sageX3_Api\\\\TEAM_AI\\\\contenue\\\\' + client + '_' + n.run_id + '.png';\nreturn items.map(item => ({ json: { ...item.json, image_local_path: path }, binary: item.binary }));"
+        "jsCode": "const items = $input.all();\nconst n = $('Normaliser Entree').item.json;\nconst client = (n.client || 'client').replace(/[^a-zA-Z0-9_-]+/g, '_');\nconst slideSuffix = '_slide' + (n.slide_index !== undefined && n.slide_index !== null ? n.slide_index : 0);\nconst path = 'C:\\\\Users\\\\USER\\\\Downloads\\\\sageX3_Api\\\\TEAM_AI\\\\contenue\\\\' + client + '_' + n.run_id + slideSuffix + '.png';\nreturn items.map(item => ({ json: { ...item.json, image_local_path: path }, binary: item.binary }));"
       }
     },
     {
@@ -337,7 +355,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nconst image_url = $json.secure_url || '';\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v2_narrateur',\n  type_contenu: n.type_contenu,\n  texte: v.texte_final,\n  statut: 'narre',\n  score: '',\n  canal: n.canal,\n  image_url,\n  hashtags: (v.hashtags || []).join(' '),\n  texte_image_overlay: v.texte_image_overlay || '',\n  timestamp: new Date().toISOString()\n} }];"
+        "jsCode": "const v = $('Verifier JSON').item.json;\nconst n = $('Normaliser Entree').item.json;\nconst image_url = $json.secure_url || '';\nreturn [{ json: {\n  run_id: v.run_id,\n  version: 'v2_narrateur',\n  type_contenu: n.type_contenu,\n  texte: v.texte_final,\n  statut: 'narre',\n  score: '',\n  canal: n.canal,\n  image_url,\n  hashtags: (v.hashtags || []).join(' '),\n  hook_principal: v.hook_principal || '',\n  technique_hook_visuel: v.technique_hook_visuel || '',\n  texte_image_overlay: v.texte_image_overlay || '',\n  timestamp: new Date().toISOString()\n} }];"
       }
     },
     {
@@ -555,6 +573,18 @@
               "type": "string"
             },
             {
+              "id": "s_hook_principal",
+              "name": "hook_principal",
+              "value": "={{ $('Verifier JSON').item.json.hook_principal }}",
+              "type": "string"
+            },
+            {
+              "id": "s_technique_hook",
+              "name": "technique_hook_visuel",
+              "value": "={{ $('Verifier JSON').item.json.technique_hook_visuel }}",
+              "type": "string"
+            },
+            {
               "id": "s_jv",
               "name": "json_valide",
               "value": "={{ true }}",
@@ -642,6 +672,18 @@
             {
               "id": "e_overlay",
               "name": "texte_image_overlay",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_hook_principal",
+              "name": "hook_principal",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e_technique_hook",
+              "name": "technique_hook_visuel",
               "value": "",
               "type": "string"
             },
